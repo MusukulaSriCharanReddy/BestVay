@@ -1,0 +1,22 @@
+{
+  "name": "BestVay — Smart Trip Planner",
+  "short_name": "BestVay",
+  "description": "Travel-anxiety-reduction tool for multi-leg journeys: Ghatkesar → Secunderabad → New Delhi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

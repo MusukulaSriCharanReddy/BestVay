@@ -9,13 +9,22 @@ import { ConstraintControls } from "@/components/planner/ConstraintControls";
 import { BufferBreakdownCard } from "@/components/planner/BufferBreakdownCard";
 import { TransitOptionCard } from "@/components/planner/TransitOptionCard";
 import { RapidoDesktopModal } from "@/components/modals/RapidoDesktopModal";
+import { LeaveHomeCountdownBanner } from "@/components/banner/LeaveHomeCountdownBanner";
+import { AirportSwitchCard } from "@/components/airport/AirportSwitchCard";
+import { DelhiArrivalCompanionCard } from "@/components/arrival/DelhiArrivalCompanionCard";
+import { MealCateringTracker } from "@/components/catering/MealCateringTracker";
+import { OfflineVaultBanner } from "@/components/offline/OfflineVaultBanner";
+import { TripOutcomeFeedbackModal } from "@/components/feedback/TripOutcomeFeedbackModal";
 import {
   evaluateAllOptions,
   resolveStationGate,
+  processTrainDelay,
+  saveTripLocally,
   type LuggageType,
   type PassengerType,
   type TransitEvaluationResult,
   type TransitOptionInput,
+  type DelayState,
 } from "@/lib/engine";
 import trainsConfig from "@/config/trains.json";
 import providersConfig from "@/config/providers.json";
@@ -51,6 +60,7 @@ export default function Page() {
   } | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
   const [rapidoModalOpen, setRapidoModalOpen] = useState(false);
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [copiedStation, setCopiedStation] = useState<"SC" | "NDLS" | null>(null);
   const [simulatedDelayMin, setSimulatedDelayMin] = useState(0);
   const [selectedTrainNumber, setSelectedTrainNumber] = useState("12723");
@@ -63,6 +73,11 @@ export default function Page() {
     delayMin?: number;
     source?: string;
   } | null>(null);
+
+  // New Roadmap Features State (B-01, B-04)
+  const [isAirBranch, setIsAirBranch] = useState(false);
+  const [isDigiYatra, setIsDigiYatra] = useState(true);
+  const [delayState, setDelayState] = useState<DelayState | null>(null);
 
   const selectedTrain =
     trainsConfig.trains.find((train) => train.number === selectedTrainNumber) ??
@@ -88,6 +103,21 @@ export default function Page() {
     () => resolveStationGate("SC", platform),
     [platform]
   );
+
+  // Process train delay with hysteresis engine (AFR B-01)
+  useEffect(() => {
+    const rawDelay = Math.max(simulatedDelayMin, liveTrain?.delayMin ?? 0);
+    const processed = processTrainDelay(
+      {
+        delayMin: rawDelay,
+        fetchedAt: new Date(),
+        confidence: "HIGH",
+        source: trainSource,
+      },
+      delayState
+    );
+    setDelayState(processed);
+  }, [simulatedDelayMin, liveTrain?.delayMin, trainSource]);
 
   // Sync train live status
   useEffect(() => {
@@ -216,7 +246,8 @@ export default function Page() {
     const plannedDate = new Date(
       `${tripDate}T${timeTo24Hour(activeTrain.refArrival)}`
     );
-    plannedDate.setMinutes(plannedDate.getMinutes() + simulatedDelayMin);
+    const effectiveDelay = delayState?.effectiveDelayMin ?? simulatedDelayMin;
+    plannedDate.setMinutes(plannedDate.getMinutes() + effectiveDelay);
     const planningTime = new Date(`${tripDate}T04:30:00`);
 
     return evaluateAllOptions({
@@ -241,9 +272,35 @@ export default function Page() {
     isDesktop,
     liveOptions,
     simulatedDelayMin,
+    delayState?.effectiveDelayMin,
     activeTrain,
     resolvedGate,
   ]);
+
+  // Identify top feasible recommendation for Master Leave Home Banner
+  const topRecommendation = useMemo(() => {
+    return (
+      evaluation.results.find((r) => r.badges.includes("FASTEST") && r.status === "FEASIBLE") ||
+      evaluation.results.find((r) => r.status === "FEASIBLE") ||
+      evaluation.results[0]
+    );
+  }, [evaluation]);
+
+  // Persist trip locally (B-07)
+  useEffect(() => {
+    saveTripLocally({
+      id: "active_trip",
+      origin: "Ghatkesar",
+      destination: isAirBranch ? "DEL (Air)" : "NDLS (Rail)",
+      travelDate: tripDate,
+      ticketState,
+      pnr,
+      trainNumber: selectedTrainNumber,
+      luggage,
+      passengers,
+      savedAt: new Date().toISOString(),
+    });
+  }, [tripDate, ticketState, pnr, selectedTrainNumber, luggage, passengers, isAirBranch]);
 
   async function copyStationCode(code: "SC" | "NDLS") {
     try {
@@ -267,12 +324,33 @@ export default function Page() {
   }
 
   return (
-    <main className="min-h-screen bg-[#07111f] text-slate-100">
+    <main className="min-h-screen bg-[#07111f] text-slate-100 transition-colors">
       <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8 lg:px-10">
-        <Header />
+        <Header onOpenFeedback={() => setFeedbackModalOpen(true)} />
 
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 items-start py-7">
-          {/* Left Column: Intake & Configuration */}
+        {/* Offline Vault Indicator & Snapshot Button (B-07) */}
+        <div className="mt-6">
+          <OfflineVaultBanner
+            currentTripData={{
+              tripDate,
+              ticketState,
+              activeTrain,
+              topRecommendation,
+              evaluation,
+            }}
+          />
+        </div>
+
+        {/* Master "Leave Home Now" Countdown Banner (B-03) */}
+        <LeaveHomeCountdownBanner
+          leaveByTimeStr={topRecommendation?.leaveByTime ?? null}
+          selectedOptionName={topRecommendation?.name ?? "Uber Auto"}
+          delayMin={delayState?.effectiveDelayMin ?? simulatedDelayMin}
+          trainName={activeTrain.name}
+        />
+
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 items-start py-4">
+          {/* Left Column: Intake & Logistics */}
           <section className="flex flex-col gap-6">
             <div className="rounded-3xl border border-white/10 bg-[#0d1a2b] p-5 shadow-2xl shadow-black/10 sm:p-6">
               <JourneyIntake
@@ -304,6 +382,15 @@ export default function Page() {
               )}
             </div>
 
+            {/* Airport Switch / DigiYatra Branch (B-04) */}
+            <AirportSwitchCard
+              isAirBranch={isAirBranch}
+              onToggleAirBranch={setIsAirBranch}
+              isDigiYatra={isDigiYatra}
+              onToggleDigiYatra={setIsDigiYatra}
+              isRaining={isRaining}
+            />
+
             {/* Feeder Constraints Control */}
             <ConstraintControls
               luggage={luggage}
@@ -315,10 +402,11 @@ export default function Page() {
             />
           </section>
 
-          {/* Right Column: Dynamic Buffer & Recommendations */}
+          {/* Right Column: Dynamic Buffer, Recommendations & Companions */}
           <section className="flex flex-col gap-6">
             <BufferBreakdownCard breakdown={evaluation.breakdown} />
 
+            {/* Recommended Feeders */}
             <div className="rounded-3xl border border-white/10 bg-[#0d1a2b] p-5 sm:p-6 shadow-2xl">
               <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -347,6 +435,12 @@ export default function Page() {
                 ))}
               </div>
             </div>
+
+            {/* New Delhi Arrival Companion Card (B-05) */}
+            <DelhiArrivalCompanionCard platform={platform} />
+
+            {/* In-Transit Meal & Catering Tracker (B-06) */}
+            <MealCateringTracker pnr={pnr} />
           </section>
         </div>
 
@@ -379,6 +473,13 @@ export default function Page() {
       <RapidoDesktopModal
         isOpen={rapidoModalOpen}
         onClose={() => setRapidoModalOpen(false)}
+      />
+
+      <TripOutcomeFeedbackModal
+        isOpen={feedbackModalOpen}
+        onClose={() => setFeedbackModalOpen(false)}
+        predictedDurationMin={topRecommendation?.durationMin ?? 45}
+        mode={topRecommendation?.name ?? "Uber Auto"}
       />
     </main>
   );

@@ -6,12 +6,17 @@ import {
   isPeakHour,
   evaluateAllOptions,
   resolveStationGate,
+  processTrainDelay,
+  calculateAirportBuffer,
+  computeAirportDoorToDoor,
+  getNewDelhiArrivalGuidance,
+  CORRIDOR_CATERING_HALTS,
+  buildEcateringUrl,
   TransitOptionInput,
 } from "../lib/engine";
 
 describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
   it("Scenario S1: Dry, off-peak, no delay -> B_req = 40m", () => {
-    // Current time: 04:30 IST (off-peak)
     const breakdown = calculateRequiredBuffer(false, false, false);
     expect(breakdown.base).toBe(30);
     expect(breakdown.weather).toBe(0);
@@ -52,7 +57,6 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
       },
     ];
 
-    // Solo backpacker test
     const { results } = evaluateAllOptions({
       currentTime,
       referenceTrainArrival: refArrival,
@@ -65,15 +69,15 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
 
     const uber = results.find((r) => r.id === "uber-auto")!;
     expect(uber.status).toBe("FEASIBLE");
-    expect(uber.availableBufferMin).toBe(57); // 110 - 53 = 57 min
+    expect(uber.availableBufferMin).toBe(57);
     expect(uber.leaveByTime).toBeTruthy();
 
     const bike = results.find((r) => r.id === "rapido-bike")!;
     expect(bike.status).toBe("FEASIBLE");
-    expect(bike.availableBufferMin).toBe(65); // 110 - 45 = 65 min
+    expect(bike.availableBufferMin).toBe(65);
 
     const bus = results.find((r) => r.id === "tsrtc-bus")!;
-    expect(bus.availableBufferMin).toBe(10); // 110 - 100 = 10 min (< 15m)
+    expect(bus.availableBufferMin).toBe(10);
     expect(bus.status).toBe("DISQUALIFIED");
     expect(bus.leaveByTime).toBeNull();
   });
@@ -105,7 +109,7 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
     const bike = results[0];
     expect(bike.status).toBe("DISQUALIFIED");
     expect(bike.reason).toContain("Bike taxis cannot accommodate trolley");
-    expect(bike.badges).toEqual([]); // Disqualified options never carry badges
+    expect(bike.badges).toEqual([]);
   });
 
   it("Scenario S2: Raining, off-peak -> B_req = 55m", () => {
@@ -139,12 +143,11 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
     });
 
     const uber = results[0];
-    expect(uber.status).toBe("FEASIBLE"); // 57 min buffer >= 55 min target
+    expect(uber.status).toBe("FEASIBLE");
     expect(uber.availableBufferMin).toBe(57);
   });
 
   it("Scenario S3: Raining + 35m delay -> Ref arrival shifts by 35m", () => {
-    // Scheduled 06:20 + 35m delay = 06:55
     const currentTime = new Date("2026-10-08T04:30:00+05:30");
     const refArrivalDelayed = new Date("2026-10-08T06:55:00+05:30");
 
@@ -170,15 +173,12 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
 
     const uber = results[0];
     expect(uber.status).toBe("FEASIBLE");
-    expect(uber.availableBufferMin).toBe(92); // (06:55 - 04:30) - 53m = 145 - 53 = 92m
+    expect(uber.availableBufferMin).toBe(92);
   });
 
   it("Boundary Tests: 14m, 15m, B_req-1, B_req", () => {
     const currentTime = new Date("2026-10-08T04:30:00+05:30");
-    const bReq = 55; // say required is 55m
 
-    // If available buffer = 14m -> DISQUALIFIED (< 15)
-    // eta = 04:30 + 40m = 05:10, refArrival = 05:24 -> buffer 14
     const res14 = evaluateAllOptions({
       currentTime,
       referenceTrainArrival: new Date("2026-10-08T05:24:00+05:30"),
@@ -193,7 +193,6 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
     expect(res14.results[0].availableBufferMin).toBe(14);
     expect(res14.results[0].status).toBe("DISQUALIFIED");
 
-    // If available buffer = 15m -> WARNING (15 <= buffer < 55)
     const res15 = evaluateAllOptions({
       currentTime,
       referenceTrainArrival: new Date("2026-10-08T05:25:00+05:30"),
@@ -208,7 +207,6 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
     expect(res15.results[0].availableBufferMin).toBe(15);
     expect(res15.results[0].status).toBe("WARNING");
 
-    // If available buffer = 54m (B_req - 1) -> WARNING
     const res54 = evaluateAllOptions({
       currentTime,
       referenceTrainArrival: new Date("2026-10-08T06:04:00+05:30"),
@@ -223,7 +221,6 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
     expect(res54.results[0].availableBufferMin).toBe(54);
     expect(res54.results[0].status).toBe("WARNING");
 
-    // If available buffer = 55m (B_req) -> FEASIBLE
     const res55 = evaluateAllOptions({
       currentTime,
       referenceTrainArrival: new Date("2026-10-08T06:05:00+05:30"),
@@ -252,7 +249,6 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
   });
 
   it("Platform to Gate Resolution", () => {
-    // Platforms 1-5 -> Bhoiguda main entrance
     const gate1 = resolveStationGate("SC", 1);
     expect(gate1.gateId).toBe("BHOIGUDA_MAIN");
     expect(gate1.gateName).toContain("Bhoiguda");
@@ -260,9 +256,84 @@ describe("AFR Appendix B: Buffer & Feasibility Engine Vectors", () => {
     const gate5 = resolveStationGate("SC", 5);
     expect(gate5.gateId).toBe("BHOIGUDA_MAIN");
 
-    // Platforms 6-10 -> Chilkalguda entrance
     const gate10 = resolveStationGate("SC", 10);
     expect(gate10.gateId).toBe("CHILKALGUDA");
     expect(gate10.gateName).toContain("Chilkalguda");
+  });
+});
+
+describe("Roadmap Features (B-01 through B-06)", () => {
+  it("B-01: Delay Propagation & Hysteresis Engine", () => {
+    const now = Date.now();
+
+    // 1. Initial 45 min delay reading (>= 30m -> accepted)
+    const state1 = processTrainDelay({ delayMin: 45, fetchedAt: now }, null, now);
+    expect(state1.effectiveDelayMin).toBe(45);
+    expect(state1.downstreamAlert).toBe(false); // < 60 min
+
+    // 2. Delay increases to 75 min (>= 60m -> downstream alert + hotel notice)
+    const state2 = processTrainDelay({ delayMin: 75, fetchedAt: now }, state1, now);
+    expect(state2.effectiveDelayMin).toBe(75);
+    expect(state2.downstreamAlert).toBe(true);
+    expect(state2.hotelMessage).toContain("running 75 minutes late");
+
+    // 3. Single improving reading (train makes up time: 75 -> 40 min)
+    // Hysteresis rule: Do NOT immediately pull earlier! Hold previous effective delay
+    const state3 = processTrainDelay({ delayMin: 40, fetchedAt: now }, state2, now);
+    expect(state3.consecutiveImprovingCount).toBe(1);
+    expect(state3.effectiveDelayMin).toBe(75); // remains 75!
+
+    // 4. Second consecutive improving reading (agrees on 40 min)
+    // Now hysteresis permits moving earlier
+    const state4 = processTrainDelay({ delayMin: 40, fetchedAt: now }, state3, now);
+    expect(state4.effectiveDelayMin).toBe(40);
+  });
+
+  it("B-04: DigiYatra Airport Terminal Buffer Math", () => {
+    // Standard terminal buffer: 120 min
+    const standard = calculateAirportBuffer(false, false, false);
+    expect(standard.terminalBuffer).toBe(120);
+    expect(standard.totalBuffer).toBe(120);
+
+    // DigiYatra biometric gate: 75 min (exactly 45 min savings)
+    const digi = calculateAirportBuffer(true, false, false);
+    expect(digi.terminalBuffer).toBe(75);
+    expect(digi.savingsMinutes).toBe(45);
+    expect(standard.totalBuffer - digi.totalBuffer).toBe(45);
+
+    // Door-to-door air computation
+    const flightDep = new Date("2026-10-08T18:00:00+05:30");
+    const plan = computeAirportDoorToDoor(flightDep, true, false, false);
+    expect(plan.destinationAirport).toContain("RGIA");
+    expect(plan.roadDistanceKm).toBe(48.5);
+    expect(plan.totalDoorToDoorMin).toBeGreaterThan(200);
+  });
+
+  it("B-05: New Delhi Arrival Companion Exit Routing", () => {
+    // Arrival on Platform 12 (Ajmeri Gate side)
+    const guidance12 = getNewDelhiArrivalGuidance(12);
+    expect(guidance12.recommendedExit.name).toContain("Ajmeri Gate");
+    expect(guidance12.avoidExit.name).toContain("Paharganj");
+    expect(guidance12.metroGuidance.lines).toContain("Yellow Line (Line 2)");
+    expect(guidance12.metroGuidance.lines).toContain("Airport Express (Orange Line)");
+
+    // Arrival on Platform 2
+    const guidance2 = getNewDelhiArrivalGuidance(2);
+    expect(guidance2.recommendedExit.name).toContain("Ajmeri Gate");
+    expect(guidance2.avoidExit.warning).toContain("congestion");
+  });
+
+  it("B-06: In-Transit Meal & Catering Halts", () => {
+    expect(CORRIDOR_CATERING_HALTS.length).toBeGreaterThanOrEqual(4);
+    const balharshah = CORRIDOR_CATERING_HALTS.find((h) => h.stationCode === "BPQ")!;
+    expect(balharshah.mealType).toBe("LUNCH");
+    expect(balharshah.scheduledArrival).toBe("11:55 AM");
+
+    const bhopal = CORRIDOR_CATERING_HALTS.find((h) => h.stationCode === "BPL")!;
+    expect(bhopal.mealType).toBe("DINNER");
+
+    // e-Catering URL generation with PNR
+    const urlWithPnr = buildEcateringUrl("1234567890");
+    expect(urlWithPnr).toBe("https://www.ecatering.irctc.co.in/pnr/1234567890");
   });
 });
