@@ -1,0 +1,42 @@
+{
+  "SC": {
+    "code": "SC",
+    "name": "Secunderabad Junction",
+    "lat": 17.4334,
+    "lon": 78.5017,
+    "gates": [
+      {
+        "id": "BHOIGUDA_MAIN",
+        "name": "Bhoiguda Entrance / Main Side (Platform 1 side)",
+        "lat": 17.4334,
+        "lon": 78.5017,
+        "platforms": [1, 2, 3, 4, 5]
+      },
+      {
+        "id": "CHILKALGUDA",
+        "name": "Chilkalguda Entrance / Rear Side (Platform 10 side)",
+        "lat": 17.4349,
+        "lon": 78.5042,
+        "platforms": [6, 7, 8, 9, 10]
+      }
+    ]
+  },
+  "NDLS": {
+    "code": "NDLS",
+    "name": "New Delhi Railway Station",
+    "lat": 28.6431,
+    "lon": 77.2197,
+    "exits": [
+      {
+        "id": "AJMERI_GATE",
+        "name": "Ajmeri Gate Side (Recommended for Metro & App Cabs)",
+        "recommended_for": ["METRO_YELLOW", "AIRPORT_EXPRESS", "UBER_OLA"]
+      },
+      {
+        "id": "PAHARGANJ",
+        "name": "Paharganj Side (Traffic Congested)",
+        "warning": "Heavy vehicular congestion during peak hours"
+      }
+    ]
+  }
+}

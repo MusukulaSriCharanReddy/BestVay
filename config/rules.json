@@ -1,0 +1,33 @@
+{
+  "buffer": {
+    "base": 30,
+    "weather": 15,
+    "peak": 15,
+    "station": 10
+  },
+  "peak_windows": [
+    ["08:00", "10:30"],
+    ["17:00", "20:30"]
+  ],
+  "thresholds": {
+    "disqualify_below": 15,
+    "delay_shift_at": 30,
+    "downstream_at": 60,
+    "large_delay_at": 180
+  },
+  "pickup_wait_min": {
+    "BIKE": 5,
+    "AUTO": 8,
+    "CAB": 10,
+    "MMTS": 15,
+    "BUS": 15
+  },
+  "profile": {
+    "senior_public_transit_extra": 10,
+    "group_extra": 10
+  },
+  "airport": {
+    "terminal_buffer_digiyatra": 75,
+    "terminal_buffer_standard": 120
+  }
+}

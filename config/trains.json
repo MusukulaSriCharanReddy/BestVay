@@ -1,0 +1,53 @@
+{
+  "corridor": "SC-NDLS",
+  "trains": [
+    {
+      "number": "12723",
+      "name": "Telangana Express",
+      "from": "SC",
+      "to": "NDLS",
+      "departure": "06:25 AM",
+      "arrival": "07:40 AM +1d",
+      "refArrival": "06:20 AM",
+      "haltMinutes": 5,
+      "origin": false,
+      "defaultPlatform": "1"
+    },
+    {
+      "number": "12437",
+      "name": "Secunderabad Rajdhani Express",
+      "from": "SC",
+      "to": "NZM",
+      "departure": "12:45 PM",
+      "arrival": "10:30 AM +1d",
+      "refArrival": "12:30 PM",
+      "haltMinutes": 15,
+      "origin": true,
+      "defaultPlatform": "10"
+    },
+    {
+      "number": "22691",
+      "name": "SBC–NZM Rajdhani Express",
+      "from": "SC",
+      "to": "NZM",
+      "departure": "07:15 AM",
+      "arrival": "05:30 AM +1d",
+      "refArrival": "07:05 AM",
+      "haltMinutes": 10,
+      "origin": false,
+      "defaultPlatform": "10"
+    },
+    {
+      "number": "12721",
+      "name": "Dakshin Express",
+      "from": "SC",
+      "to": "NZM",
+      "departure": "11:25 PM",
+      "arrival": "03:40 AM +2d",
+      "refArrival": "11:15 PM",
+      "haltMinutes": 10,
+      "origin": false,
+      "defaultPlatform": "1"
+    }
+  ]
+}
