@@ -41,6 +41,7 @@ export function MealCateringTracker({ pnr }: MealCateringTrackerProps) {
           </p>
         </div>
         <button
+          suppressHydrationWarning
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
           className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-slate-300 hover:text-white"
@@ -58,6 +59,7 @@ export function MealCateringTracker({ pnr }: MealCateringTrackerProps) {
         <div className="flex items-center gap-2">
           {pnr && (
             <button
+              suppressHydrationWarning
               type="button"
               onClick={copyPnr}
               className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-white/10"

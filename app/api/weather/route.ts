@@ -1,97 +1,75 @@
 // app/api/weather/route.ts
-import { NextResponse } from "next/server";
+// Hourly forecast for ANY place in India at a given local hour (Open-Meteo, free, no key).
+// GET /api/weather?lat=..&lng=..&at=YYYY-MM-DDTHH:00   (local time, Asia/Kolkata)
+import { NextRequest, NextResponse } from "next/server";
 
-interface WeatherCacheEntry {
-  isRaining: boolean;
-  precipitationMm: number;
-  weatherCode: number;
-  fetchedAt: number;
-  source: "open_meteo" | "fallback";
+export const runtime = "nodejs";
+
+interface WeatherAnswer {
+  available: boolean;
+  rainLikely: boolean;
+  probability: number | null;
+  precipitationMm: number | null;
+  hour: string | null;
+  reason?: string;
 }
 
-let weatherCache: WeatherCacheEntry | null = null;
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10-minute cache
+const cache = new Map<string, { at: number; data: WeatherAnswer }>();
+const TTL = 30 * 60 * 1000;
 
-export async function GET() {
-  // 1. Check in-memory cache
-  if (weatherCache && Date.now() - weatherCache.fetchedAt < CACHE_TTL_MS) {
-    return NextResponse.json({
-      data: {
-        is_raining: weatherCache.isRaining,
-        precipitation_mm: weatherCache.precipitationMm,
-        weather_code: weatherCache.weatherCode,
-      },
-      meta: {
-        source: weatherCache.source,
-        fetched_at: new Date(weatherCache.fetchedAt).toISOString(),
-        age_s: Math.round((Date.now() - weatherCache.fetchedAt) / 1000),
-        stale: false,
-      },
-    });
+export async function GET(req: NextRequest) {
+  const sp = new URL(req.url).searchParams;
+  const lat = parseFloat(sp.get("lat") || "");
+  const lng = parseFloat(sp.get("lng") || "");
+  const at = sp.get("at") || "";
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !/^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(at)) {
+    return NextResponse.json({ error: "lat, lng and at=YYYY-MM-DDTHH:00 are required" }, { status: 400 });
   }
 
-  // 2. Query Open-Meteo for live precipitation at Ghatkesar coordinates
+  const key = `${lat.toFixed(2)},${lng.toFixed(2)},${at}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL) return NextResponse.json(hit.data);
+
+  const date = at.slice(0, 10);
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
+    `&hourly=precipitation_probability,precipitation,weather_code&timezone=Asia%2FKolkata` +
+    `&start_date=${date}&end_date=${date}`;
+
+  let data: WeatherAnswer = { available: false, rainLikely: false, probability: null, precipitationMm: null, hour: null };
   try {
-    const res = await fetch(
-      "https://api.open-meteo.com/v1/forecast?latitude=17.44&longitude=78.58&current=precipitation,rain,weather_code&timezone=Asia%2FKolkata",
-      { next: { revalidate: 600 } }
-    );
-
-    if (res.ok) {
-      const json = await res.json();
-      const current = json.current;
-      const precipitationMm = current?.precipitation ?? 0;
-      const weatherCode = current?.weather_code ?? 0;
-
-      // Codes >= 51 indicate drizzle, rain, or thunderstorms
-      const isRaining = precipitationMm > 0.1 || (weatherCode >= 51 && weatherCode <= 99);
-
-      weatherCache = {
-        isRaining,
-        precipitationMm,
-        weatherCode,
-        fetchedAt: Date.now(),
-        source: "open_meteo",
-      };
-
-      return NextResponse.json({
-        data: {
-          is_raining: isRaining,
-          precipitation_mm: precipitationMm,
-          weather_code: weatherCode,
-        },
-        meta: {
-          source: "open_meteo",
-          fetched_at: new Date(weatherCache.fetchedAt).toISOString(),
-          age_s: 0,
-          stale: false,
-        },
-      });
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) {
+      // Open-Meteo answers 400 for dates outside its ~16-day forecast window
+      data.reason = res.status === 400 ? "No forecast yet for this date" : "Forecast unavailable";
+    } else {
+      const json = (await res.json()) as any;
+      const times: string[] = json.hourly?.time || [];
+      const i = times.indexOf(at);
+      if (i >= 0) {
+        // look at the hour you leave and the next one (you're on the road)
+        const idx = [i, Math.min(i + 1, times.length - 1)];
+        const probs = idx.map((k) => json.hourly.precipitation_probability?.[k]).filter((v: any) => typeof v === "number");
+        const mm = idx.map((k) => json.hourly.precipitation?.[k]).filter((v: any) => typeof v === "number");
+        const codes = idx.map((k) => json.hourly.weather_code?.[k]).filter((v: any) => typeof v === "number");
+        const probability = probs.length ? Math.max(...probs) : null;
+        const precipitationMm = mm.length ? Math.max(...mm) : null;
+        const wetCode = codes.some((c: number) => c >= 51 && c <= 99);
+        data = {
+          available: true,
+          rainLikely: (probability ?? 0) >= 50 || (precipitationMm ?? 0) >= 0.5 || wetCode,
+          probability,
+          precipitationMm,
+          hour: at,
+        };
+      } else {
+        data.reason = "No forecast for that hour";
+      }
     }
   } catch {
-    // Upstream network error: proceed to fallback
+    data.reason = "Forecast unavailable";
   }
 
-  // 3. Fallback (default clear)
-  weatherCache = {
-    isRaining: false,
-    precipitationMm: 0,
-    weatherCode: 0,
-    fetchedAt: Date.now(),
-    source: "fallback",
-  };
-
-  return NextResponse.json({
-    data: {
-      is_raining: false,
-      precipitation_mm: 0,
-      weather_code: 0,
-    },
-    meta: {
-      source: "fallback",
-      fetched_at: new Date().toISOString(),
-      age_s: 0,
-      stale: false,
-    },
-  });
+  cache.set(key, { at: Date.now(), data });
+  return NextResponse.json(data);
 }

@@ -10,3 +10,6 @@ export * from "./airport";
 export * from "./arrival";
 export * from "./catering";
 export * from "./storage";
+export * from "./discoveryTypes";
+export * from "./discoveryData";
+export * from "./discoveryEngine";

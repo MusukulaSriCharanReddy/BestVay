@@ -19,6 +19,9 @@ export interface BufferBreakdown {
   peak: number;
   station: number;
   profileExtra: number;
+  trafficDelay?: number;
+  luggagePenalty?: number;
+  terrainMultiplier?: number;
   requiredTotal: number;
 }
 

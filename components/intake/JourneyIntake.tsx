@@ -181,6 +181,7 @@ export function JourneyIntake({
           <div className="flex items-center rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2.5 transition focus-within:border-amber-400">
             <MapPin className="size-4 text-emerald-400 shrink-0" />
             <input
+              suppressHydrationWarning
               type="text"
               value={customOriginInput}
               onChange={(e) => {
@@ -369,6 +370,7 @@ export function JourneyIntake({
             </div>
           </label>
           <input
+            suppressHydrationWarning
             type="date"
             value={tripDate}
             onChange={(e) => onTripDateChange(e.target.value)}
@@ -438,6 +440,7 @@ export function JourneyIntake({
           <div className="mt-3 flex gap-2">
             <div className="relative flex-1">
               <input
+                suppressHydrationWarning
                 type="text"
                 maxLength={10}
                 placeholder="Enter 10-digit PNR (e.g. 4215896321)"

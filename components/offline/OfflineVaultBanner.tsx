@@ -42,19 +42,19 @@ export function OfflineVaultBanner({ currentTripData }: OfflineVaultBannerProps)
   };
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#0d1a2b] px-4 py-2.5 text-xs">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs">
       <div className="flex items-center gap-2">
         {isOnline ? (
-          <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
+          <span className="flex items-center gap-1.5 text-emerald-700 font-medium">
             <Wifi className="size-3.5" /> Network Connected
           </span>
         ) : (
-          <span className="flex items-center gap-1.5 text-amber-300 font-bold">
+          <span className="flex items-center gap-1.5 text-brand-600 font-bold">
             <WifiOff className="size-3.5" /> Offline Vault Active (PWA Mode)
           </span>
         )}
         {savedTime && (
-          <span className="text-slate-400">
+          <span className="text-slate-500">
             • Vault cached at {savedTime}
           </span>
         )}
@@ -63,16 +63,16 @@ export function OfflineVaultBanner({ currentTripData }: OfflineVaultBannerProps)
       <button
         type="button"
         onClick={handleSaveOffline}
-        className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1 font-semibold text-slate-200 hover:border-amber-300 hover:text-white transition"
+        className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 font-semibold text-slate-800 hover:border-brand-500 hover:text-ink transition"
       >
         {justSaved ? (
           <>
-            <Check className="size-3.5 text-emerald-300" />
+            <Check className="size-3.5 text-emerald-700" />
             <span>Itinerary Saved Offline!</span>
           </>
         ) : (
           <>
-            <DownloadCloud className="size-3.5 text-amber-300" />
+            <DownloadCloud className="size-3.5 text-brand-600" />
             <span>Save Itinerary Offline</span>
           </>
         )}

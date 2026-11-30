@@ -1,144 +1,123 @@
 // components/banner/LeaveHomeCountdownBanner.tsx
+// Trip summary: when to leave home (on the chosen travel date) with a live countdown.
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Clock, AlertTriangle, CheckCircle2, Navigation } from "lucide-react";
+import { Clock, AlertTriangle, CheckCircle2, Navigation, CloudRain, CalendarDays } from "lucide-react";
+import { formatClock, toISODate, todayISO, formatDay } from "@/lib/universal/dates";
 
 interface LeaveHomeCountdownBannerProps {
-  leaveByTimeStr: string | null;
+  /** Exact moment to leave home; null when there is no train to plan around */
+  leaveAt: Date | null;
   selectedOptionName: string;
   delayMin: number;
   trainName: string;
+  originName?: string;
+  hubName?: string;
+  /** e.g. "Rain likely around 06:00 (70%) · +15 min added" */
+  weatherNote?: string | null;
+  children?: React.ReactNode;
+}
+
+function formatCountdown(totalSec: number) {
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const hms = `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+  return d > 0 ? `${d}d ${hms}` : hms;
 }
 
 export function LeaveHomeCountdownBanner({
-  leaveByTimeStr,
+  leaveAt,
   selectedOptionName,
   delayMin,
   trainName,
+  originName = "home",
+  hubName = "the station",
+  weatherNote,
+  children,
 }: LeaveHomeCountdownBannerProps) {
-  const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!leaveByTimeStr) {
-      setSecondsRemaining(null);
-      return;
-    }
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
-    // Parse leaveByTimeStr (format: "HH:MM AM" or "HH:MM PM") for today
-    function updateCountdown() {
-      const now = new Date();
-      const parts = leaveByTimeStr!.split(" ");
-      if (parts.length < 2) return;
-      const [time, meridiem] = parts;
-      let [hours, minutes] = time.split(":").map(Number);
-      if (meridiem.toUpperCase() === "PM" && hours !== 12) hours += 12;
-      if (meridiem.toUpperCase() === "AM" && hours === 12) hours = 0;
-
-      const target = new Date();
-      target.setHours(hours, minutes, 0, 0);
-
-      // If target time already passed today by >12h, assume tomorrow
-      if (target.getTime() - now.getTime() < -12 * 3600 * 1000) {
-        target.setDate(target.getDate() + 1);
-      }
-
-      const diffSec = Math.floor((target.getTime() - now.getTime()) / 1000);
-      setSecondsRemaining(diffSec);
-    }
-
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
-  }, [leaveByTimeStr]);
-
-  if (!leaveByTimeStr) return null;
-
-  const isUrgent = secondsRemaining != null && secondsRemaining > 0 && secondsRemaining <= 15 * 60;
+  const secondsRemaining = leaveAt && now != null ? Math.floor((leaveAt.getTime() - now) / 1000) : null;
   const isExpired = secondsRemaining != null && secondsRemaining <= 0;
+  const isUrgent = secondsRemaining != null && secondsRemaining > 0 && secondsRemaining <= 15 * 60;
 
-  const formatCountdown = (totalSec: number) => {
-    if (totalSec <= 0) return "00:00:00";
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    const s = totalSec % 60;
-    return `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
-  };
+  const tone = !leaveAt
+    ? { ring: "border-slate-200", chip: "bg-slate-100 text-slate-600", text: "text-slate-500", label: "No train" }
+    : isExpired
+    ? { ring: "border-red-200", chip: "bg-red-50 text-red-700", text: "text-red-600", label: "Time to go" }
+    : isUrgent
+    ? { ring: "border-orange-200", chip: "bg-orange-50 text-orange-700", text: "text-orange-600", label: "Leaving soon" }
+    : { ring: "border-emerald-200", chip: "bg-emerald-50 text-emerald-700", text: "text-emerald-600", label: "On track" };
+
+  const StatusIcon = !leaveAt ? Clock : isExpired ? AlertTriangle : isUrgent ? Clock : CheckCircle2;
+  const leaveDayISO = leaveAt ? toISODate(leaveAt) : null;
+  const dayLabel = leaveDayISO ? (leaveDayISO === todayISO() ? "Today" : formatDay(leaveDayISO)) : null;
 
   return (
-    <div
-      className={`mb-6 rounded-3xl border p-5 shadow-2xl transition-all duration-300 ${
-        isExpired
-          ? "border-red-400/30 bg-red-950/40 text-red-100"
-          : isUrgent
-          ? "border-amber-400/40 bg-amber-950/40 text-amber-100 animate-pulse"
-          : "border-emerald-400/25 bg-emerald-950/30 text-emerald-100"
-      }`}
-    >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <div
-            className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${
-              isExpired
-                ? "bg-red-500/20 text-red-300"
-                : isUrgent
-                ? "bg-amber-500/20 text-amber-300"
-                : "bg-emerald-500/20 text-emerald-300"
-            }`}
-          >
-            {isExpired ? (
-              <AlertTriangle className="size-6" />
-            ) : isUrgent ? (
-              <Clock className="size-6" />
-            ) : (
-              <CheckCircle2 className="size-6" />
-            )}
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-80">
-                Master Feeder Deadline
-              </span>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white">
-                {selectedOptionName}
-              </span>
-              {delayMin > 0 && (
-                <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                  +{delayMin}m Train Delay Synced
-                </span>
-              )}
-            </div>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
-              Leave Ghatkesar by {leaveByTimeStr} IST
-            </h2>
-            <p className="text-xs text-slate-300/80 mt-0.5">
-              Synchronized with {trainName} boarding cutoff at Secunderabad Junction.
-            </p>
-          </div>
+    <div className={`bv-card overflow-hidden border-t-4 ${tone.ring}`}>
+      <div className="p-5">
+        <div className="flex items-center justify-between">
+          <span className="bv-label">Leave by</span>
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${tone.chip}`}>
+            <StatusIcon className="size-3.5" />
+            {tone.label}
+          </span>
         </div>
 
-        {/* Live Ticking Countdown Clock */}
-        <div className="rounded-2xl border border-white/10 bg-black/40 px-5 py-3 text-center sm:text-right">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            {isExpired ? "Status" : "Time Remaining"}
+        {leaveAt ? (
+          <>
+            <p className="mt-2 text-4xl font-black tracking-tight text-ink">{formatClock(leaveAt)}</p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
+              <CalendarDays className="size-3.5" />
+              <span className="font-bold text-slate-700">{dayLabel}</span> · from {originName} to {hubName}
+            </p>
+            <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
+              <p className="text-xs text-slate-500">{isExpired ? "Status" : "Time left"}</p>
+              <p className={`font-mono text-xl font-black tabular-nums ${tone.text}`}>
+                {secondsRemaining == null ? "…" : isExpired ? "Leave now" : formatCountdown(secondsRemaining)}
+              </p>
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-slate-500">Pick a train to see when to leave home.</p>
+        )}
+
+        {weatherNote && (
+          <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700">
+            <CloudRain className="mt-px size-3.5 shrink-0" />
+            {weatherNote}
           </p>
-          <p
-            className={`font-mono text-xl font-extrabold sm:text-2xl ${
-              isExpired
-                ? "text-red-400"
-                : isUrgent
-                ? "text-amber-300"
-                : "text-emerald-300"
-            }`}
-          >
-            {secondsRemaining != null
-              ? isExpired
-                ? "LEAVE IMMEDIATELY"
-                : formatCountdown(secondsRemaining)
-              : "Calculating..."}
-          </p>
-        </div>
+        )}
       </div>
+
+      <dl className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
+        <div className="flex items-center justify-between gap-3 px-5 py-3">
+          <dt className="flex items-center gap-2 text-slate-500">
+            <Navigation className="size-4" /> Ride
+          </dt>
+          <dd className="truncate font-bold text-ink">{selectedOptionName}</dd>
+        </div>
+        <div className="flex items-center justify-between gap-3 px-5 py-3">
+          <dt className="text-slate-500">Train</dt>
+          <dd className="truncate text-right font-bold text-ink">{trainName}</dd>
+        </div>
+        {delayMin > 0 && (
+          <div className="flex items-center justify-between gap-3 px-5 py-3">
+            <dt className="text-slate-500">Expected delay</dt>
+            <dd className="font-bold text-orange-600">+{delayMin} min (included)</dd>
+          </div>
+        )}
+      </dl>
+      {children && <div className="border-t border-slate-100 p-3">{children}</div>}
     </div>
   );
 }

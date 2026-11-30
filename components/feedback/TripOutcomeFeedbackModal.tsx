@@ -43,7 +43,7 @@ export function TripOutcomeFeedbackModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5 "
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -53,17 +53,17 @@ export function TripOutcomeFeedbackModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="feedback-title"
-        className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0d1a2b] p-6 shadow-2xl text-slate-100"
+        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-card text-slate-800"
       >
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
           <div className="flex items-center gap-2 font-semibold">
-            <MessageSquarePlus className="size-5 text-amber-300" />
+            <MessageSquarePlus className="size-5 text-brand-600" />
             <h3 id="feedback-title">Report Actual Travel Time (B-09)</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:text-white"
+            className="rounded-lg p-1 text-slate-500 hover:text-ink"
           >
             <X className="size-4" />
           </button>
@@ -71,22 +71,22 @@ export function TripOutcomeFeedbackModal({
 
         {submitted ? (
           <div className="py-8 text-center">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300 mb-3">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 mb-3">
               <Check className="size-6" />
             </div>
-            <p className="font-semibold text-white">Thank You for Your Telemetry!</p>
-            <p className="mt-1 text-xs text-slate-400">
-              Your feedback helps calibrate future dynamic safety buffers for Ghatkesar.
+            <p className="font-semibold text-ink">Thank You for Your Telemetry!</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Your feedback helps us make future time estimates more accurate.
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4 text-xs">
-            <p className="text-slate-300">
+            <p className="text-slate-600">
               Help calibrate the predictive buffer engine. We predicted{" "}
               <strong>{predictedDurationMin} min</strong> for {mode}. How long did your trip actually take?
             </p>
 
-            <label className="flex flex-col gap-1.5 font-medium text-slate-400">
+            <label className="flex flex-col gap-1.5 font-medium text-slate-500">
               Actual Door-to-Station Time (Minutes)
               <input
                 type="number"
@@ -94,7 +94,7 @@ export function TripOutcomeFeedbackModal({
                 max="180"
                 value={actualMin}
                 onChange={(e) => setActualMin(Number(e.target.value))}
-                className="rounded-xl border border-white/10 bg-[#091522] px-3 py-2.5 text-sm text-white outline-none focus:border-amber-300"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand-500"
                 required
               />
             </label>
@@ -107,13 +107,13 @@ export function TripOutcomeFeedbackModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.04]"
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-[#07111f] hover:bg-amber-300 transition"
+                className="rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white hover:bg-brand-600 transition"
               >
                 Submit Report
               </button>

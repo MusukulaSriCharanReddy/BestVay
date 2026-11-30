@@ -65,7 +65,7 @@ export function DoorToDoorItineraryTimeline({
       time: selectedFeeder.etaAtStation || "05:45 AM",
       badge: "STEP 2 · FEEDER TRANSIT",
       title: `${selectedFeeder.name} (${selectedFeeder.provider})`,
-      desc: `Travel time ~${selectedFeeder.durationMin} min. Estimated fare ₹${selectedFeeder.fareInr}. Safe buffer allocated: ${selectedFeeder.totalBufferMin} min.`,
+      desc: `Travel time ~${selectedFeeder.durationMin} min. Estimated fare ₹${selectedFeeder.fareInr}. Safe buffer allocated: ${(selectedFeeder as any).totalBufferMin ?? selectedFeeder.availableBufferMin} min.`,
       icon: <Car className="size-4 text-amber-400" />,
       color: "border-amber-400 bg-amber-500/10",
     },
@@ -122,9 +122,9 @@ export function DoorToDoorItineraryTimeline({
           </p>
         </div>
 
-        {selectedFeeder.bookingLink && (
+        {((selectedFeeder as any).bookingLink || selectedFeeder.bookingAction?.url) && (
           <a
-            href={selectedFeeder.bookingLink}
+            href={(selectedFeeder as any).bookingLink || selectedFeeder.bookingAction?.url}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 transition shadow-sm"
