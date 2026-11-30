@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="240" viewBox="0 0 880 240" role="img" aria-label="bestvay — a small train gliding past hills">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#061a30"/>
+      <stop offset="1" stop-color="#0c3561"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="880" height="240" rx="18"/></clipPath>
+    <style>
+      .title { font: 900 44px/1 -apple-system, "Segoe UI", Lato, Helvetica, Arial, sans-serif; fill: #fff; letter-spacing: -1px; }
+      .accent { fill: #6dbbff; }
+      .tag { font: 400 15px/1 -apple-system, "Segoe UI", Lato, Helvetica, Arial, sans-serif; fill: rgba(255,255,255,.7); }
+      .train { animation: glide 16s linear infinite; }
+      .bob { animation: bob 1.6s ease-in-out infinite; }
+      .far { animation: drift 30s ease-in-out infinite alternate; }
+      @keyframes glide { from { transform: translateX(-280px); } to { transform: translateX(900px); } }
+      @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-0.6px); } }
+      @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-30px); } }
+      @media (prefers-reduced-motion: reduce) { .train, .bob, .far { animation: none; } .train { transform: translateX(540px); } }
+    </style>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="880" height="240" fill="url(#sky)"/>
+    <path class="far" fill="#fff" fill-opacity=".05" d="M-40 170 L60 120 L140 150 L250 90 L350 140 L440 110 L550 158 L660 96 L750 140 L860 84 L940 130 V240 H-40Z"/>
+    <path fill="#fff" fill-opacity=".06" d="M0 190 C120 168 210 182 300 175 S500 150 610 172 S800 192 880 176 V240 H0Z"/>
+    <rect x="0" y="210" width="880" height="1" fill="#fff" fill-opacity=".18"/>
+    <g fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2">
+      <path d="M0 214 H880" stroke-dasharray="2 12"/>
+    </g>
+    <text x="48" y="86" class="title">best<tspan class="accent">vay</tspan></text>
+    <text x="50" y="116" class="tag">Your whole trip in India, door to door.</text>
+    <g class="train" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" transform="translate(-280 0)">
+      <g class="bob"><g transform="translate(0 180)">
+        <rect x="0" y="6" width="58" height="18" rx="3"/><rect x="6" y="10" width="9" height="6" rx="1"/><rect x="19" y="10" width="9" height="6" rx="1"/><rect x="32" y="10" width="9" height="6" rx="1"/><circle cx="12" cy="26.5" r="2.2"/><circle cx="46" cy="26.5" r="2.2"/>
+        <path d="M58 18h4"/>
+        <rect x="62" y="6" width="58" height="18" rx="3"/><rect x="68" y="10" width="9" height="6" rx="1"/><rect x="81" y="10" width="9" height="6" rx="1"/><rect x="94" y="10" width="9" height="6" rx="1"/><circle cx="74" cy="26.5" r="2.2"/><circle cx="108" cy="26.5" r="2.2"/>
+        <path d="M120 18h4"/>
+        <path d="M124 6h50c10 0 18 8 20 18H124z"/><rect x="132" y="10" width="12" height="6" rx="1"/><path d="M164 10h10c4 0 8 3 10 6H164z"/><circle cx="136" cy="26.5" r="2.2"/><circle cx="174" cy="26.5" r="2.2"/>
+      </g></g>
+    </g>
+  </g>
+</svg>

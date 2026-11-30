@@ -629,7 +629,7 @@ export function geocodeLocation(query: string | any): GeocodedLocation {
       h.code.toLowerCase() === normalized ||
       h.name.toLowerCase().includes(normalized) ||
       h.city.toLowerCase().includes(normalized) ||
-      tokens.some((t) => t.length >= 3 && (h.name.toLowerCase().includes(t) || h.city.toLowerCase().includes(t)))
+      tokens.some((t: string) => t.length >= 3 && (h.name.toLowerCase().includes(t) || h.city.toLowerCase().includes(t)))
   );
 
   if (matchedHub) {

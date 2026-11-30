@@ -16,3 +16,4 @@ node_modules
 _ui_backup_*.tar.gz
 _to_delete/
 *.tsbuildinfo
+_archive/

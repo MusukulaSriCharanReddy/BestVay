@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="96" viewBox="0 0 880 96" role="img" aria-label="Home, station, train, explore">
+  <style>
+    .lbl { font: 700 13px/1 -apple-system, "Segoe UI", Lato, Helvetica, Arial, sans-serif; fill: #64748b; text-anchor: middle; }
+    .dot { fill: #fff; stroke: #cbd5e1; stroke-width: 2; }
+    .on { fill: #008cff; stroke: #008cff; opacity: 0; }
+    .d1 { animation: lit1 8s linear infinite; }
+    .d2 { animation: lit2 8s linear infinite; }
+    .d3 { animation: lit3 8s linear infinite; }
+    .d4 { animation: lit4 8s linear infinite; }
+    .move { animation: ride 8s linear infinite; }
+    .fill { animation: grow 8s linear infinite; transform-origin: 110px 40px; }
+    @keyframes ride { 0% { transform: translateX(0); } 85%,100% { transform: translateX(660px); } }
+    @keyframes grow { 0% { transform: scaleX(0); } 85%,100% { transform: scaleX(1); } }
+    @keyframes lit1 { 0% { opacity: 0; } 2%,92% { opacity: 1; } 97%,100% { opacity: 0; } }
+    @keyframes lit2 { 0%,28% { opacity: 0; } 30%,92% { opacity: 1; } 97%,100% { opacity: 0; } }
+    @keyframes lit3 { 0%,56% { opacity: 0; } 58%,92% { opacity: 1; } 97%,100% { opacity: 0; } }
+    @keyframes lit4 { 0%,84% { opacity: 0; } 86%,92% { opacity: 1; } 97%,100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .move, .fill, .on { animation: none; } .on { opacity: 1; } .fill { transform: none; } .move { transform: translateX(660px); } }
+  </style>
+  <rect x="110" y="39" width="660" height="2" rx="1" fill="#e2e8f0"/>
+  <rect class="fill" x="110" y="39" width="660" height="2" rx="1" fill="#008cff"/>
+  <g transform="translate(110 40)"><circle class="dot" r="7"/><circle class="on d1" r="7"/></g>
+  <g transform="translate(330 40)"><circle class="dot" r="7"/><circle class="on d2" r="7"/></g>
+  <g transform="translate(550 40)"><circle class="dot" r="7"/><circle class="on d3" r="7"/></g>
+  <g transform="translate(770 40)"><circle class="dot" r="7"/><circle class="on d4" r="7"/></g>
+  <text class="lbl" x="110" y="76">Home</text>
+  <text class="lbl" x="330" y="76">Station</text>
+  <text class="lbl" x="550" y="76">Train</text>
+  <text class="lbl" x="770" y="76">Explore</text>
+  <g class="move">
+    <g transform="translate(87 23)">
+      <rect x="0.5" y="3" width="20" height="9" rx="2" fill="#fff" stroke="#008cff"/>
+      <rect x="3" y="5" width="4" height="3" rx=".6" fill="#008cff"/><rect x="9" y="5" width="4" height="3" rx=".6" fill="#008cff"/><rect x="15" y="5" width="3.5" height="3" rx=".6" fill="#008cff"/>
+      <path d="M22.5 3h14c4.5 0 8 4 8.5 9h-22.5z" fill="#008cff"/>
+      <circle cx="5" cy="13.5" r="1.6" fill="#051b33"/><circle cx="16" cy="13.5" r="1.6" fill="#051b33"/><circle cx="27" cy="13.5" r="1.6" fill="#051b33"/><circle cx="39" cy="13.5" r="1.6" fill="#051b33"/>
+    </g>
+  </g>
+</svg>
