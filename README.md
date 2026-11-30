@@ -27,6 +27,8 @@ pnpm dev            # http://localhost:3000
 pnpm test
 ```
 
+On Windows you can just double-click `run.bat`.
+
 Optional keys go in `.env.local` (see `.env.example`):
 
 | Key | Adds |
