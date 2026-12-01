@@ -13,7 +13,7 @@ import {
   Car,
   Calendar,
 } from "lucide-react";
-import { ResolvedHub, calculateDistanceKm } from "@/lib/geocoding";
+import { ResolvedHub, calculateDistanceKm, isMountainousTerrain } from "@/lib/geocoding";
 import type {
   NationalPOI,
   NationalCategory,
@@ -26,9 +26,9 @@ import { CategoryFilterChips } from "./CategoryFilterChips";
 import { GoogleRadiusMap } from "./GoogleRadiusMap";
 import { Reveal } from "@/components/motion/Reveal";
 import { Top10Showcase } from "./Top10Showcase";
-import { GearRentalLocator } from "./GearRentalLocator";
+import { GearRentalLocator, type Terrain } from "./GearRentalLocator";
 import { VehicleRentalLocator } from "./VehicleRentalLocator";
-import { DayPlanCluster } from "./DayPlanCluster";
+import { DayPlanCluster, DAY_PLAN_MAX } from "./DayPlanCluster";
 
 interface DestinationDiscoveryEngineProps {
   destHub: ResolvedHub;
@@ -37,6 +37,8 @@ interface DestinationDiscoveryEngineProps {
   destPoint?: { lat: number; lng: number };
   /** Reports the names of the top-ranked places (used by the trip brief) */
   onTopPlaces?: (names: string[]) => void;
+  /** Train arrival clock ("10:35 AM (+1d)") — the day plan starts after it */
+  arrivalClock?: string | null;
 }
 
 export function DestinationDiscoveryEngine({
@@ -44,6 +46,7 @@ export function DestinationDiscoveryEngine({
   destinationName,
   destPoint,
   onTopPlaces,
+  arrivalClock,
 }: DestinationDiscoveryEngineProps) {
   // Map radius: 5–500 km slider (default 10 km)
   const [radiusKm, setRadiusKm] = useState<number>(10);
@@ -57,8 +60,6 @@ export function DestinationDiscoveryEngine({
   const [selectedDayPlanIds, setSelectedDayPlanIds] = useState<string[]>([]);
 
   // Toggles for gear and vehicle sections
-  const [showGearExplicit, setShowGearExplicit] = useState<boolean>(false);
-  const [showVehicleExplicit, setShowVehicleExplicit] = useState<boolean>(false);
 
   // Live places for ANY destination (curated + OpenStreetMap), fetched from our API
   const center = useMemo(
@@ -161,7 +162,7 @@ export function DestinationDiscoveryEngine({
       if (prev.includes(placeId)) {
         return prev.filter((id) => id !== placeId);
       }
-      if (prev.length >= 3) {
+      if (prev.length >= DAY_PLAN_MAX) {
         // Replace oldest or alert
         return [...prev.slice(1), placeId];
       }
@@ -177,7 +178,34 @@ export function DestinationDiscoveryEngine({
   const relevantGear = gearPool;
   const relevantRentals = rentalPool;
 
-  const isAdventureSelected = selectedCategories.includes("Outdoor & Adventure");
+  // What kind of place is this? Drives the gear checklist and searches.
+  const terrain: Terrain = useMemo(() => {
+    const name = `${destinationName} ${destHub.name}`.toLowerCase();
+    if (/gulmarg|sonamarg|pahalgam|manali|solang|rohtang|kufri|auli|leh\b|ladakh|spiti|lahaul|tawang|kedarnath|badrinath|joshimath|chopta|lachung|yumthang|zuluk|nathu ?la|kaza|keylong|gangotri|yamunotri/.test(name) || center.lat >= 32.2)
+      return "snow";
+    if (isMountainousTerrain(center.lat, center.lng, name)) return "mountain";
+    if (/beach|goa|gokarna|varkala|kovalam|puri|digha|pondicherry|puducherry|alibaug|tarkarli|havelock|andaman|diu\b|mandarmani|kanyakumari/.test(name)) return "beach";
+    return "plain";
+  }, [destinationName, destHub.name, center.lat, center.lng]);
+
+  // "Plan my day": the best few places, mixing categories, from what's in the circle
+  const handleAutoPlan = () => {
+    const picks: string[] = [];
+    const usedCats = new Set<string>();
+    const pool = rankedPlaces.filter((p) => p.distanceKm <= Math.max(15, Math.min(deferredRadiusKm, 40)));
+    for (const p of pool) {
+      if (picks.length >= 4) break;
+      if (!usedCats.has(p.category)) {
+        picks.push(p.id);
+        usedCats.add(p.category);
+      }
+    }
+    for (const p of pool) {
+      if (picks.length >= 4) break;
+      if (!picks.includes(p.id)) picks.push(p.id);
+    }
+    setSelectedDayPlanIds(picks);
+  };
 
   return (
     <div className="space-y-6">
@@ -206,30 +234,6 @@ export function DestinationDiscoveryEngine({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start md:self-auto">
-            <button
-              type="button"
-              onClick={() => setShowGearExplicit(!showGearExplicit)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition border ${
-                showGearExplicit
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                  : "bg-slate-50 border-slate-200 text-slate-500 hover:text-ink"
-              }`}
-            >
-              Gear Outfitters {relevantGear.length > 0 && `(${relevantGear.length})`}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowVehicleExplicit(!showVehicleExplicit)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition border ${
-                showVehicleExplicit
-                  ? "bg-brand-50 border-brand-300 text-brand-600"
-                  : "bg-slate-50 border-slate-200 text-slate-500 hover:text-ink"
-              }`}
-            >
-              Vehicle Rentals {relevantRentals.length > 0 && `(${relevantRentals.length})`}
-            </button>
-          </div>
         </div>
       </div>
 
@@ -259,31 +263,42 @@ export function DestinationDiscoveryEngine({
       </Reveal>
 
       {/* Step 6: Multi-Stop Day Cluster (Mini-Itinerary Optimizer) */}
-      <DayPlanCluster
-        selectedPlaces={selectedDayPlaces}
-        stationCode={destHub.code}
-        stationName={destHub.name}
-        stationLat={destHub.lat}
-        stationLng={destHub.lng}
-        onRemovePlace={handleToggleDayPlan}
-        onClearPlan={() => setSelectedDayPlanIds([])}
-      />
-
-      {/* Step 4: Activity & Outdoor Gear Rental Hub (Active if Adventure selected or toggled) */}
-      {(isAdventureSelected || showGearExplicit) && (
-        <GearRentalLocator
-          gearShops={relevantGear}
-          cityName={destinationName.split(",")[0]}
+      <Reveal>
+        <DayPlanCluster
+          selectedPlaces={selectedDayPlaces}
+          stationCode={destHub.code}
+          stationName={destHub.name}
+          stationLat={destHub.lat}
+          stationLng={destHub.lng}
+          arrivalClock={arrivalClock}
+          canAutoPlan={rankedPlaces.length > 0}
+          onAutoPlan={handleAutoPlan}
+          onRemovePlace={handleToggleDayPlan}
+          onClearPlan={() => setSelectedDayPlanIds([])}
         />
-      )}
+      </Reveal>
 
-      {/* Step 5: Local Vehicle Rental Locator */}
-      {showVehicleExplicit && (
-        <VehicleRentalLocator
-          rentals={relevantRentals}
-          cityName={destinationName.split(",")[0]}
-        />
-      )}
+      {/* Gear & equipment + vehicle rentals — always shown for every destination */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Reveal>
+          <GearRentalLocator
+            gearShops={relevantGear}
+            cityName={cityLabel}
+            terrain={terrain}
+            center={center}
+            loading={placesStatus === "loading"}
+          />
+        </Reveal>
+        <Reveal delay={80}>
+          <VehicleRentalLocator
+            rentals={relevantRentals}
+            cityName={cityLabel}
+            center={{ lat: destHub.lat, lng: destHub.lng }}
+            stationName={destHub.name}
+            loading={placesStatus === "loading"}
+          />
+        </Reveal>
+      </div>
 
       {/* Step 1: Zero-Click Top 10 Attractions Showcase */}
       <Reveal>

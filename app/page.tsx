@@ -25,7 +25,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { HeroScenery } from "@/components/motion/HeroScenery";
 import { ScrollJourney } from "@/components/motion/ScrollJourney";
 import type { CorridorError, CorridorResponse, TrunkTrain } from "@/lib/universal/types";
-import { computeLeaveAt, formatClock, formatDay, isValidISODate, localHourKey, todayISO } from "@/lib/universal/dates";
+import { clock24To12, computeLeaveAt, formatClock, formatDay, isValidISODate, localHourKey, todayISO } from "@/lib/universal/dates";
 import { AskBar, type AskResult } from "@/components/ai/AskBar";
 import { TripBrief, type BriefFacts } from "@/components/ai/TripBrief";
 import { Share2, Check, History } from "lucide-react";
@@ -107,6 +107,7 @@ export default function Page() {
   const [selectedTrainNumber, setSelectedTrainNumber] = useState("");
   const [simulatedDelayMin, setSimulatedDelayMin] = useState(0);
   const [isFlightModeActive, setIsFlightModeActive] = useState(false);
+  const [flightClock, setFlightClock] = useState("10:00");
 
   // Leg 1
   const [selectedFeederId, setSelectedFeederId] = useState("uber_go");
@@ -321,28 +322,30 @@ export default function Page() {
     [isRaining, hasHeavyLuggage, isSeniorOrGroup, sourceRailHub?.category, isMountainous]
   );
 
-  const doorstepDistanceKm = sourceRailHub?.distanceKm ?? 0;
+  // Leg 1 goes to the airport when the traveller chose to fly
+  const flying = isFlightModeActive && !!sourceAirHub;
+  const firstMileHub: ResolvedHub | null = flying ? sourceAirHub : sourceRailHub;
+  const doorstepDistanceKm = firstMileHub?.distanceKm ?? 0;
   const roadTravelDurationMin = roadMinutes(doorstepDistanceKm, isMountainous ? 1.35 : 1);
+  const departureClock = flying ? clock24To12(flightClock) : activeTrain?.departureTime ?? null;
 
   const leaveAt: Date | null = useMemo(() => {
-    if (!activeTrain || isFlightModeActive || !travelDate) return null;
-    return computeLeaveAt(
-      travelDate,
-      activeTrain.departureTime,
-      roadTravelDurationMin,
-      dynamicBuffer.requiredTotal,
-      simulatedDelayMin
-    );
-  }, [activeTrain, isFlightModeActive, travelDate, roadTravelDurationMin, dynamicBuffer.requiredTotal, simulatedDelayMin]);
+    if (!departureClock || !travelDate) return null;
+    if (flying) {
+      // report ~2 h before a domestic flight; traffic/luggage buffers are covered by that window
+      return computeLeaveAt(travelDate, departureClock, roadTravelDurationMin, 120, 0);
+    }
+    return computeLeaveAt(travelDate, departureClock, roadTravelDurationMin, dynamicBuffer.requiredTotal, simulatedDelayMin);
+  }, [departureClock, flying, travelDate, roadTravelDurationMin, dynamicBuffer.requiredTotal, simulatedDelayMin]);
   const leaveHomeByTime = leaveAt ? formatClock(leaveAt) : null;
 
   // Forecast for the hour you'd set out. Uses a fixed 30-min buffer so the rain buffer
   // itself never moves the hour we check (no feedback loop).
   const forecastHour = useMemo(() => {
-    if (!activeTrain || !travelDate) return null;
-    const base = computeLeaveAt(travelDate, activeTrain.departureTime, roadTravelDurationMin, 30, 0);
+    if (!departureClock || !travelDate) return null;
+    const base = computeLeaveAt(travelDate, departureClock, roadTravelDurationMin, flying ? 120 : 30, 0);
     return base ? localHourKey(base) : null;
-  }, [activeTrain, travelDate, roadTravelDurationMin]);
+  }, [departureClock, flying, travelDate, roadTravelDurationMin]);
 
   useEffect(() => {
     if (!corridor || !forecastHour) {
@@ -403,7 +406,11 @@ export default function Page() {
       ride: selectedFeederId === "uber_go" ? "a cab" : selectedFeederId === "ola_prime" ? "a cab" : selectedFeederId === "local_auto" ? "an auto" : "a bus",
       boardingStation: activeTrain?.originName,
       alightingStation: activeTrain?.destName,
-      train: activeTrain
+      flight:
+        flying && sourceAirHub && destAirHub
+          ? { from: sourceAirHub.city || sourceAirHub.name, to: destAirHub.city || destAirHub.name, departs: clock24To12(flightClock) }
+          : null,
+      train: activeTrain && !flying
         ? {
             name: activeTrain.name,
             number: activeTrain.number,
@@ -415,7 +422,7 @@ export default function Page() {
       rain: weatherNote,
       topPlaces: topPlaces.slice(0, 3),
     };
-  }, [corridor, travelDate, leaveHomeByTime, selectedFeederId, activeTrain, weatherNote, topPlaces]);
+  }, [corridor, travelDate, leaveHomeByTime, selectedFeederId, activeTrain, weatherNote, topPlaces, flying, sourceAirHub, destAirHub, flightClock]);
 
   const originShort = corridor?.origin.name.split(",")[0].trim() || "home";
   const destShort = corridor?.destination.name.split(",")[0].trim() || "your destination";
@@ -433,7 +440,7 @@ export default function Page() {
     !!sourceAirHub &&
     !!destAirHub &&
     sourceAirHub.code !== destAirHub.code &&
-    (!activeTrain || activeTrain.durationHours > 10 || corridor.crowFlyKm > 600);
+    corridor.crowFlyKm > 150;
 
   return (
     <main className="min-h-screen bg-page text-ink">
@@ -514,8 +521,14 @@ export default function Page() {
                     selectedOptionName={feederName}
                     delayMin={simulatedDelayMin}
                     originName={originShort}
-                    hubName={sourceRailHub.name}
-                    trainName={activeTrain ? `${activeTrain.name} (#${activeTrain.number})` : "—"}
+                    hubName={flying && sourceAirHub ? sourceAirHub.name : sourceRailHub.name}
+                    trainName={
+                      flying && sourceAirHub && destAirHub
+                        ? `Flight ${sourceAirHub.code} → ${destAirHub.code} · ${clock24To12(flightClock)}`
+                        : activeTrain
+                        ? `${activeTrain.name} (#${activeTrain.number})`
+                        : "—"
+                    }
                     weatherNote={weatherNote}
                   >
                     <button
@@ -527,7 +540,7 @@ export default function Page() {
                       {copied ? "Link copied" : "Share this trip"}
                     </button>
                   </LeaveHomeCountdownBanner>
-                  {!activeTrain && (
+                  {!activeTrain && !flying && (
                     <div className="bv-card p-5 text-sm text-slate-600">
                       No train found for this trip — compare the flight option, or try a nearby bigger town.
                     </div>
@@ -558,11 +571,11 @@ export default function Page() {
                     <Reveal>
 <SectionTitle
                       step="1"
-                      title="Get to the station"
-                      subtitle={`${originShort} → ${sourceRailHub.name} · ${Math.round(doorstepDistanceKm)} km`}
+                      title={flying ? "Get to the airport" : "Get to the station"}
+                      subtitle={`${originShort} → ${(firstMileHub ?? sourceRailHub).name} · ${Math.round(doorstepDistanceKm)} km`}
                     />
 </Reveal>
-                    {activeTrain && leaveHomeByTime && (
+                    {activeTrain && leaveHomeByTime && !flying && (
                       <Reveal delay={80}>
                       <DynamicBufferBar
                         buffer={dynamicBuffer}
@@ -584,12 +597,12 @@ export default function Page() {
                     <Reveal delay={120}>
 <FeederCardList
                       originName={corridor.origin.name}
-                      targetHub={sourceRailHub}
+                      targetHub={firstMileHub ?? sourceRailHub}
                       distanceKm={doorstepDistanceKm}
                       selectedFeederId={selectedFeederId}
                       onSelectFeeder={setSelectedFeederId}
-                      requiredBufferMin={dynamicBuffer.requiredTotal}
-                      trainDepartureTime={activeTrain?.departureTime ?? "12:00 PM"}
+                      requiredBufferMin={flying ? 120 : dynamicBuffer.requiredTotal}
+                      trainDepartureTime={departureClock ?? "12:00 PM"}
                       trainDelayMin={simulatedDelayMin}
                       isMountainous={isMountainous}
                     />
@@ -632,7 +645,10 @@ export default function Page() {
                       <FlightAlternativeCard
                         sourceAirHub={sourceAirHub}
                         destAirHub={destAirHub}
-                        railDurationHours={activeTrain?.durationHours ?? 0}
+                        railDoorMin={activeTrain?.doorToDoorMin ?? null}
+                        travelDate={travelDate}
+                        flightClock={flightClock}
+                        onFlightClockChange={setFlightClock}
                         onSelectFlightMode={() => setIsFlightModeActive(!isFlightModeActive)}
                         isFlightModeActive={isFlightModeActive}
                       />
@@ -651,6 +667,7 @@ export default function Page() {
                       destinationName={corridor.destination.name}
                       destPoint={{ lat: corridor.destination.lat, lng: corridor.destination.lng }}
                       onTopPlaces={setTopPlaces}
+                      arrivalClock={flying ? null : activeTrain?.arrivalTime ?? null}
                     />
                   </section>
                 )}

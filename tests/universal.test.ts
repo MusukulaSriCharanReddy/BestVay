@@ -4,6 +4,7 @@ import { parseIntentRules } from "@/lib/universal/intent";
 import { computeLeaveAt, formatClock, nextWeekendISO, parseClock } from "@/lib/universal/dates";
 import { bestStationNear, searchDirectTrains } from "@/lib/universal/rail";
 import { bestAirportNear } from "@/lib/universal/air";
+import { stationMatches } from "@/lib/universal/geocode";
 
 const today = new Date(2026, 10, 30); // Mon 30 Nov 2026
 
@@ -80,5 +81,23 @@ describe("rail engine (any two places)", () => {
 
   it("finds the nearest airport", () => {
     expect(bestAirportNear(17.4504, 78.6838)?.code).toBe("HYD");
+  });
+});
+
+describe("station search from a few letters", () => {
+  const hyderabad = { lat: 17.385, lng: 78.4867 };
+
+  it("'ram' near Telangana suggests Ramagundam (RDM) first", () => {
+    expect(stationMatches("ram", hyderabad)[0].code).toBe("RDM");
+  });
+
+  it("tolerates spelling ('ramagundam' finds the 'Ramgundam' station)", () => {
+    expect(stationMatches("ramagundam")[0].code).toBe("RDM");
+  });
+
+  it("matches station codes and partial names", () => {
+    expect(stationMatches("SC")[0].code).toBe("SC");
+    expect(stationMatches("secu")[0].code).toBe("SC");
+    expect(stationMatches("madg")[0].code).toBe("MAO");
   });
 });

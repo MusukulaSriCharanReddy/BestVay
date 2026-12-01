@@ -79,3 +79,13 @@ export function nextWeekendISO(from = new Date()): string {
   d.setDate(d.getDate() + diff);
   return toISODate(d);
 }
+
+/** "18:05" (from <input type="time">) -> "06:05 PM" */
+export function clock24To12(hhmm: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (!m) return "10:00 AM";
+  let h = Number(m[1]) % 24;
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return `${String(h).padStart(2, "0")}:${m[2]} ${ap}`;
+}

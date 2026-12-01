@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   ChevronDown,
+  LocateFixed,
   MapPin,
   Search,
   Mountain,
@@ -38,6 +39,34 @@ export interface PickedPlace {
 
 interface Suggestion extends PickedPlace {
   state?: string;
+  code?: string;
+  kind?: "station" | "place";
+}
+
+// The traveller's approximate position, used only to rank nearby stations first.
+// We read it silently when location permission was already granted; otherwise only after
+// they tap "Use my current location".
+let knownNear: { lat: number; lng: number } | null = null;
+let nearChecked = false;
+function primeNear() {
+  if (nearChecked || typeof navigator === "undefined" || !navigator.geolocation) return;
+  nearChecked = true;
+  try {
+    navigator.permissions
+      ?.query({ name: "geolocation" as PermissionName })
+      .then((st) => {
+        if (st.state === "granted") {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => (knownNear = { lat: pos.coords.latitude, lng: pos.coords.longitude }),
+            () => {},
+            { maximumAge: 10 * 60 * 1000, timeout: 8000 }
+          );
+        }
+      })
+      .catch(() => {});
+  } catch {
+    /* ignore */
+  }
 }
 
 interface UniversalSearchBarProps {
@@ -151,7 +180,8 @@ function PlaceField({
     timer.current = setTimeout(async () => {
       const id = ++reqId.current;
       try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+        const near = knownNear ? `&near=${knownNear.lat.toFixed(3)},${knownNear.lng.toFixed(3)}` : "";
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}${near}`);
         const data = await res.json();
         if (id === reqId.current) {
           setItems(data.suggestions || []);
@@ -166,6 +196,21 @@ function PlaceField({
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
   }, []);
+
+  const [locating, setLocating] = useState(false);
+  const useMyLocation = () => {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        knownNear = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setLocating(false);
+        pick({ name: "My current location", lat: pos.coords.latitude, lng: pos.coords.longitude, kind: "place" });
+      },
+      () => setLocating(false),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 5 * 60 * 1000 }
+    );
+  };
 
   const pick = (sug: Suggestion) => {
     onChange(sug.name);
@@ -190,7 +235,10 @@ function PlaceField({
             setOpen(true);
             lookup(e.target.value);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            primeNear();
+            setOpen(true);
+          }}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
@@ -233,23 +281,48 @@ function PlaceField({
         </span>
       </label>
 
-      {open && items.length > 0 && (
+      {open && (items.length > 0 || (kind === "from" && value.trim().length < 2)) && (
         <ul className="absolute left-2 right-2 top-full z-40 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-float">
+          {kind === "from" && value.trim().length < 2 && (
+            <li>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={useMyLocation}
+                className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-bold text-brand-600 hover:bg-brand-50"
+              >
+                <LocateFixed className="h-4 w-4" />
+                {locating ? "Finding you…" : "Use my current location"}
+              </button>
+            </li>
+          )}
           {items.map((sug, i) => (
             <li key={`${sug.name}-${sug.lat}-${sug.lng}`}>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(sug)}
-                className={`flex w-full items-start gap-2.5 px-4 py-2.5 text-left text-sm ${
+                className={`flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm ${
                   i === highlight ? "bg-brand-50" : "hover:bg-slate-50"
                 }`}
               >
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <span className="min-w-0">
-                  <span className="block truncate font-bold text-ink">{sug.name}</span>
+                {sug.kind === "station" ? (
+                  <Train className="h-4 w-4 shrink-0 text-brand-500" />
+                ) : (
+                  <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold text-ink">
+                    {sug.name}
+                    {sug.kind === "station" && <span className="font-normal text-slate-500"> station</span>}
+                  </span>
                   {sug.state && <span className="block truncate text-xs text-slate-500">{sug.state}</span>}
                 </span>
+                {sug.code && (
+                  <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-black text-slate-600">
+                    {sug.code}
+                  </span>
+                )}
               </button>
             </li>
           ))}

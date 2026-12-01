@@ -2,7 +2,7 @@
 // Turns any Indian place the user types (village, landmark, address, "lat, lng") into coordinates.
 // Online: OpenStreetMap (Nominatim, then Photon). Offline: station / airport / known-place names.
 // Never silently falls back to a default city — returns null when a place can't be found.
-import { INDIAN_LOCATIONS_DIRECTORY } from "@/lib/geocoding";
+import { INDIAN_LOCATIONS_DIRECTORY, calculateDistanceKm } from "@/lib/geocoding";
 import { indiaData } from "./india-data";
 import type { PlaceResult } from "./types";
 
@@ -132,17 +132,87 @@ export async function geocodePlace(rawQuery: string): Promise<PlaceResult | null
   return result;
 }
 
-/** Autocomplete suggestions for the search box. */
-export async function suggestPlaces(q: string): Promise<Omit<PlaceResult, "query">[]> {
+export interface StationSuggestion {
+  name: string;
+  code: string;
+  lat: number;
+  lng: number;
+  state?: string;
+  source: "offline";
+  kind: "station";
+}
+
+/**
+ * Railway stations for 2+ typed letters: matches station codes ("RDM"), name starts ("Ram…"),
+ * word starts ("…Ram…") and spelling variants. Bigger stations and stations near `near` rank first.
+ */
+export function stationMatches(q: string, near?: { lat: number; lng: number } | null, limit = 4): StationSuggestion[] {
+  const query = q.trim().toLowerCase().split(",")[0].replace(/\s+(railway\s+)?(station|jn|junction)$/i, "").trim();
+  if (query.length < 2) return [];
+  // spelling-tolerant prefix: vowels after the first letter are optional ("rama…" ≈ "ram…", "ramagundam" ≈ "ramgundam")
+  const fuzzy =
+    query.length >= 4 && /^[a-z ]+$/.test(query)
+      ? new RegExp("^" + query.replace(/\s+/g, "").split("").map((ch, i) => (i > 0 && "aeiou".includes(ch) ? `${ch}?` : ch)).join(""))
+      : null;
+  const { stations } = indiaData();
+  const scored: { s: (typeof stations)[number]; score: number }[] = [];
+  for (const st of stations) {
+    if (st[5] === 0 || /\bcabin\b/i.test(st[1])) continue;
+    const code = st[0].toLowerCase();
+    const name = st[1].toLowerCase();
+    let score = 0;
+    if (code === query) score = 520;
+    else if (name === query) score = 900;
+    else if (name.startsWith(query)) score = 500;
+    else if (code.startsWith(query) && query.length >= 2) score = 300;
+    else if (name.split(/[\s-]+/).some((w) => w.startsWith(query))) score = 200;
+    else if (fuzzy && fuzzy.test(name.replace(/\s+/g, ""))) score = 470;
+    if (!score) continue;
+    score += Math.log2(1 + st[6]) * 20; // bigger stations first
+    if (near) {
+      const d = calculateDistanceKm(near.lat, near.lng, st[3], st[4]);
+      score += Math.max(0, 80 - d / 10); // within ~800 km gets a nudge, nearby a lot
+    }
+    scored.push({ s: st, score });
+  }
+  return scored
+    .sort((x, y) => y.score - x.score)
+    .slice(0, limit)
+    .map(({ s: st }) => ({
+      name: st[1],
+      code: st[0],
+      lat: st[3],
+      lng: st[4],
+      state: st[2] || undefined,
+      source: "offline" as const,
+      kind: "station" as const,
+    }));
+}
+
+/** Autocomplete suggestions for the search box: stations first (from 2 letters), then places. */
+export async function suggestPlaces(
+  q: string,
+  near?: { lat: number; lng: number } | null
+): Promise<(Omit<PlaceResult, "query"> & { code?: string; kind?: "station" | "place" })[]> {
   const query = q.trim();
   if (query.length < 2) return [];
-  try {
-    const hits = await photon(query, 8);
-    const seen = new Set<string>();
-    const unique = hits.filter((h) => (seen.has(h.name) ? false : (seen.add(h.name), true))).slice(0, 6);
-    if (unique.length) return unique.map((h) => ({ ...h, source: "osm" as const }));
-  } catch {
-    // fall through to offline
+  const stations = stationMatches(query, near, query.length <= 3 ? 5 : 3);
+  let places: (Omit<PlaceResult, "query"> & { kind: "place" })[] = [];
+  if (query.length >= 3) {
+    try {
+      const hits = await photon(query, 8);
+      const seen = new Set<string>();
+      places = hits
+        .filter((h) => (seen.has(h.name) ? false : (seen.add(h.name), true)))
+        .map((h) => ({ ...h, source: "osm" as const, kind: "place" as const }));
+    } catch {
+      places = offlineMatches(query, 6).map((p) => ({ ...p, kind: "place" as const }));
+    }
   }
-  return offlineMatches(query, 6);
+  // drop places that are just the same spot as a suggested station
+  const filtered = places.filter((p) => !stations.some((s) => calculateDistanceKm(s.lat, s.lng, p.lat, p.lng) < 1.5));
+  // If no station is actually named like the query (e.g. "goa"), show the place first
+  const qn = query.toLowerCase();
+  const stationNamed = stations.some((st) => st.name.toLowerCase().startsWith(qn));
+  return (stationNamed ? [...stations, ...filtered] : [...filtered.slice(0, 2), ...stations, ...filtered.slice(2)]).slice(0, 8);
 }

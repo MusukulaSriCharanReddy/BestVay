@@ -15,13 +15,17 @@ interface BriefFacts {
   boardingStation?: string;
   alightingStation?: string;
   train?: { name: string; number: string; departs: string; arrives: string; changeAt?: string | null } | null;
+  flight?: { from: string; to: string; departs: string } | null;
   rain?: string | null;
   topPlaces?: string[];
 }
 
 function template(f: BriefFacts): string[] {
   const lines: string[] = [];
-  if (f.train && f.leaveBy) {
+  if (f.flight && f.leaveBy) {
+    lines.push(`Leave ${f.origin} by ${f.leaveBy} on ${f.day} and take ${f.ride || "a cab"} to ${f.flight.from} airport.`);
+    lines.push(`Your flight to ${f.flight.to} departs at ${f.flight.departs} — check in about two hours before.`);
+  } else if (f.train && f.leaveBy) {
     lines.push(`Leave ${f.origin} by ${f.leaveBy} on ${f.day} and take ${f.ride || "a cab"} to ${f.boardingStation}.`);
     lines.push(
       `Board the ${f.train.name} at ${f.train.departs}` +

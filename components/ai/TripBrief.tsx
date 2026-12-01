@@ -13,6 +13,7 @@ export interface BriefFacts {
   boardingStation?: string;
   alightingStation?: string;
   train?: { name: string; number: string; departs: string; arrives: string; changeAt?: string | null } | null;
+  flight?: { from: string; to: string; departs: string } | null;
   rain?: string | null;
   topPlaces?: string[];
 }
