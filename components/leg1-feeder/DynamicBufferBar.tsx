@@ -79,7 +79,7 @@ export function DynamicBufferBar({
           </div>
           <div className="h-8 w-px bg-brand-50" />
           <div className="text-left text-[11px] text-slate-600">
-            <div>Train Dep: <span className="font-semibold text-ink">{trainDepartureTime}</span></div>
+            <div>Train leaves: <span className="font-semibold text-ink">{trainDepartureTime}</span></div>
             {trainDelayMin > 0 && (
               <div className="text-emerald-700 font-semibold">
                 Shifted +{trainDelayMin}m for live delay
@@ -94,7 +94,7 @@ export function DynamicBufferBar({
         <div className="flex items-center justify-between text-xs font-semibold mb-2">
           <span className="text-slate-600 flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-emerald-700" />
-            Required Total Safety Buffer:
+            Spare time planned:
             <span className="text-ink font-bold text-sm ml-1">{totalBuffer} mins</span>
           </span>
           {isMountainous && (
@@ -179,7 +179,7 @@ export function DynamicBufferBar({
       {/* Interactive Condition Toggles */}
       <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-slate-500 mr-2">
-          Dynamic Condition Modifiers:
+          Adjust for:
         </span>
 
         {/* Rain Toggle */}
