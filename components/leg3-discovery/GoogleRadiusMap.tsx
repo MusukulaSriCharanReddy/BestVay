@@ -188,7 +188,7 @@ export function GoogleRadiusMap({
           {mode === "embed" && (
             <EmbedMap center={center} radiusKm={radiusKm} places={pins} activeId={activeId} onSelect={setActiveId} satellite={satellite} />
           )}
-          <div className="absolute left-3 top-3 z-[1000] flex rounded-full border border-slate-200 bg-white/95 p-0.5 text-[11px] font-bold shadow-card backdrop-blur">
+          <div className="absolute right-3 top-3 z-[1000] flex rounded-full border border-slate-200 bg-white/95 p-0.5 text-[11px] font-bold shadow-card backdrop-blur">
             {([
               { sat: false, label: "Map", Icon: MapIcon },
               { sat: true, label: "Satellite", Icon: Satellite },
@@ -285,6 +285,7 @@ function GoogleMap({
           mapTypeControl: false,
           mapTypeId: satellite ? "hybrid" : "roadmap",
           fullscreenControl: true,
+          fullscreenControlOptions: { position: google.maps.ControlPosition.LEFT_BOTTOM },
           clickableIcons: true,
           gestureHandling: "greedy",
         });
