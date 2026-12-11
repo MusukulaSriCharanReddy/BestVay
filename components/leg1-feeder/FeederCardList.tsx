@@ -96,8 +96,8 @@ export function FeederCardList({
       etaAtHub: "Direct drop at Gate",
       availableBufferMin: Math.max(10, requiredBufferMin + 15),
       status: "FEASIBLE",
-      badges: ["FASTEST", "RECOMMENDED"],
-      reason: "Direct doorstep-to-platform luggage drop with guaranteed air conditioning.",
+      badges: ["Fastest"],
+      reason: "Picks you up at your door — easiest with luggage.",
       deepLink: `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${targetHub.lat}&dropoff[longitude]=${targetHub.lng}&dropoff[nickname]=${encodeURIComponent(targetHub.name)}`,
     },
     {
@@ -112,8 +112,8 @@ export function FeederCardList({
       etaAtHub: "Portico drop",
       availableBufferMin: Math.max(8, requiredBufferMin + 12),
       status: "FEASIBLE",
-      badges: ["COMFORT"],
-      reason: "High vehicle density with verified commercial chauffeurs.",
+      badges: ["Comfort"],
+      reason: "A good backup if Uber is busy.",
       deepLink: "https://www.olacabs.com/",
     },
     {
@@ -128,8 +128,8 @@ export function FeederCardList({
       etaAtHub: "Prepaid Lane drop",
       availableBufferMin: Math.max(5, requiredBufferMin - 5),
       status: isMountainous ? "WARNING" : "FEASIBLE",
-      badges: ["BEST VALUE"],
-      reason: "Bypasses dense marketplace traffic easily, ideal for 1-2 passengers.",
+      badges: ["Best value"],
+      reason: "Cheaper and quick through traffic — best for 1–2 people.",
       deepLink: `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${targetHub.lat}&dropoff[longitude]=${targetHub.lng}&dropoff[nickname]=${encodeURIComponent(targetHub.name)}`,
     },
     {
@@ -144,8 +144,8 @@ export function FeederCardList({
       etaAtHub: "Bus Stand opposite station",
       availableBufferMin: Math.max(0, requiredBufferMin - 20),
       status: busDuration + 15 > 75 ? "WARNING" : "FEASIBLE",
-      badges: ["CHEAPEST"],
-      reason: "Subsidized government transit running frequent direct city corridors.",
+      badges: ["Cheapest"],
+      reason: "Cheapest option, but slower and less flexible with bags.",
     },
   ];
 
@@ -162,12 +162,12 @@ export function FeederCardList({
             </h3>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Doorstep ({originName.split(",")[0]}) → {targetHub.name} ({targetHub.code}) · {dist} km
+            {originName.split(",")[0]} → {targetHub.name} ({targetHub.code}) · {dist} km
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-500">Required Safety Buffer:</span>
+          <span className="text-slate-500">Spare time planned:</span>
           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700 border border-emerald-200">
             {requiredBufferMin} mins
           </span>
@@ -256,7 +256,7 @@ export function FeederCardList({
               {isSelected && (
                 <div className="mt-3 pt-2.5 flex items-center justify-between border-t border-brand-200">
                   <span className="text-[11px] font-bold text-brand-600">
-                    Selected Feeder for Dynamic Departure Alarm
+                    Used for your leave-by time
                   </span>
                   {opt.deepLink && (
                     <a
@@ -266,7 +266,7 @@ export function FeederCardList({
                       onClick={(e) => e.stopPropagation()}
                       className="inline-flex items-center gap-1 text-[11px] font-bold text-ink bg-brand-50 hover:bg-brand-50 px-2.5 py-1 rounded-lg border border-brand-200 transition"
                     >
-                      <span>Book on App</span>
+                      <span>Book</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   )}

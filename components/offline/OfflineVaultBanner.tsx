@@ -46,7 +46,7 @@ export function OfflineVaultBanner({ currentTripData }: OfflineVaultBannerProps)
       <div className="flex items-center gap-2">
         {isOnline ? (
           <span className="flex items-center gap-1.5 text-emerald-700 font-medium">
-            <Wifi className="size-3.5" /> Network Connected
+            <Wifi className="size-3.5" /> Online
           </span>
         ) : (
           <span className="flex items-center gap-1.5 text-brand-600 font-bold">
@@ -73,7 +73,7 @@ export function OfflineVaultBanner({ currentTripData }: OfflineVaultBannerProps)
         ) : (
           <>
             <DownloadCloud className="size-3.5 text-brand-600" />
-            <span>Save Itinerary Offline</span>
+            <span>Save trip for offline use</span>
           </>
         )}
       </button>

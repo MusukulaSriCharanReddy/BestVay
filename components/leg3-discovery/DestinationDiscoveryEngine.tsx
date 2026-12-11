@@ -53,7 +53,7 @@ export function DestinationDiscoveryEngine({
   // Deferred so the list/pins update smoothly
   const deferredRadiusKm = useDeferredValue(radiusKm);
 
-  // Step 2: 9 Multi-Select Categories ([] represents All / Zero-Click default)
+  // Category filter ([] = everything)
   const [selectedCategories, setSelectedCategories] = useState<NationalCategory[]>([]);
 
   // Step 6: Day Plan Selected Place IDs (up to 3)
@@ -229,7 +229,7 @@ export function DestinationDiscoveryEngine({
                 Welcome to {destinationName.split(",")[0]}
               </h2>
               <p className="text-xs text-slate-600 mt-0.5">
-                Arrival Gateway: {destHub.name} ({destHub.code})
+                Your train arrives at {destHub.name} ({destHub.code})
               </p>
             </div>
           </div>
@@ -300,7 +300,7 @@ export function DestinationDiscoveryEngine({
         </Reveal>
       </div>
 
-      {/* Step 1: Zero-Click Top 10 Attractions Showcase */}
+      {/* Top places */}
       <Reveal>
       <Top10Showcase
         places={rankedPlaces.slice(0, 10)}

@@ -185,7 +185,7 @@ export function PlatformExitNavigator({
           <div className="rounded-2xl border border-brand-200 bg-slate-50 p-4 ring-1 ring-brand-200">
             <div className="flex items-center justify-between">
               <span className="rounded-md bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-600 border border-brand-200">
-                RECOMMENDED EXIT GATE
+                Best exit
               </span>
               <span className="text-xs font-semibold text-slate-500">
                 {recommendedExit.side}
