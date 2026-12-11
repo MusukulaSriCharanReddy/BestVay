@@ -84,17 +84,13 @@ export function Top10Showcase({
 
   return (
     <div className="space-y-4">
-      {/* Title & Instant Zero-Click Badge */}
+      {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-base font-bold text-ink">
               Top places in {cityName}
             </h3>
-            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[10px] font-bold text-brand-600 border border-brand-200 flex items-center gap-1">
-              <Sparkles className="size-3" />
-              Visual Vibe Cards
-            </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
             Ranked by how notable each place is and how close it is to you.{source && source !== "none" ? ` Source: ${source}.` : ""}
@@ -284,12 +280,12 @@ export function Top10Showcase({
                       {isAdded ? (
                         <>
                           <Check className="h-3.5 w-3.5 stroke-[3]" />
-                          <span>Added to Plan</span>
+                          <span>In your day plan</span>
                         </>
                       ) : (
                         <>
                           <Plus className="h-3.5 w-3.5" />
-                          <span>[+] Add to Day Plan</span>
+                          <span>Add to day plan</span>
                         </>
                       )}
                     </button>

@@ -6,7 +6,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Navigation, ExternalLink, Plus, Check, KeyRound } from "lucide-react";
+import { Navigation, ExternalLink, Plus, Check, KeyRound, Satellite, Map as MapIcon } from "lucide-react";
 import type { NationalPOI } from "@/lib/data/national-pois";
 import { GOOGLE_MAPS_KEY, gmapsLink, loadGoogleMaps } from "@/lib/google-maps";
 import { loadLeaflet } from "@/lib/leaflet-loader";
@@ -79,6 +79,7 @@ export function GoogleRadiusMap({
 }: GoogleRadiusMapProps) {
   const [mode, setMode] = useState<"google" | "leaflet" | "embed">(GOOGLE_MAPS_KEY ? "google" : "leaflet");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [satellite, setSatellite] = useState(false);
   const [sliderPos, setSliderPos] = useState(() => kmToPos(radiusKm));
 
   useEffect(() => setSliderPos(kmToPos(radiusKm)), [radiusKm]);
@@ -169,6 +170,7 @@ export function GoogleRadiusMap({
               activeId={activeId}
               onSelect={setActiveId}
               onFail={() => setMode("leaflet")}
+              satellite={satellite}
             />
           )}
           {mode === "leaflet" && (
@@ -180,11 +182,31 @@ export function GoogleRadiusMap({
               activeId={activeId}
               onSelect={setActiveId}
               onFail={() => setMode("embed")}
+              satellite={satellite}
             />
           )}
           {mode === "embed" && (
-            <EmbedMap center={center} radiusKm={radiusKm} places={pins} activeId={activeId} onSelect={setActiveId} />
+            <EmbedMap center={center} radiusKm={radiusKm} places={pins} activeId={activeId} onSelect={setActiveId} satellite={satellite} />
           )}
+          <div className="absolute left-3 top-3 z-[1000] flex rounded-full border border-slate-200 bg-white/95 p-0.5 text-[11px] font-bold shadow-card backdrop-blur">
+            {([
+              { sat: false, label: "Map", Icon: MapIcon },
+              { sat: true, label: "Satellite", Icon: Satellite },
+            ] as const).map(({ sat, label, Icon }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={satellite === sat}
+                onClick={() => setSatellite(sat)}
+                className={`flex items-center gap-1 rounded-full px-3 py-1.5 transition ${
+                  satellite === sat ? "bg-brand-500 text-white" : "text-slate-600 hover:text-brand-600"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
           {status === "loading" && (
             <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] h-1 overflow-hidden bg-brand-100">
               <div className="h-full w-1/3 animate-[bv-row-in_900ms_ease-in-out_infinite_alternate] bg-brand-500" />
@@ -206,9 +228,14 @@ export function GoogleRadiusMap({
       {mode !== "google" && (
         <p className="flex items-start gap-1.5 border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-[11px] text-slate-500">
           <KeyRound className="mt-px h-3.5 w-3.5 shrink-0" />
-          {mode === "leaflet" ? "Interactive map © OpenStreetMap contributors." : "Showing the Google Maps embed."} Add{" "}
-          <code className="font-bold">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> to <code className="font-bold">.env.local</code> to switch to
-          interactive Google Maps. Every place still opens in Google Maps.
+          {process.env.NODE_ENV === "development" ? (
+            <span>
+              Developer note: add <code className="font-bold">NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> to{" "}
+              <code className="font-bold">.env.local</code> to switch to Google Maps.
+            </span>
+          ) : (
+            <span>Tap the arrow next to any place to get directions in Google Maps.</span>
+          )}
         </p>
       )}
     </div>
@@ -224,6 +251,7 @@ function GoogleMap({
   activeId,
   onSelect,
   onFail,
+  satellite,
 }: {
   center: { lat: number; lng: number };
   radiusKm: number;
@@ -232,6 +260,7 @@ function GoogleMap({
   activeId: string | null;
   onSelect: (id: string | null) => void;
   onFail: () => void;
+  satellite: boolean;
 }) {
   const divRef = useRef<HTMLDivElement>(null);
   const g = useRef<any>(null);
@@ -253,7 +282,8 @@ function GoogleMap({
           zoom: 12,
           disableDefaultUI: true,
           zoomControl: true,
-          mapTypeControl: true,
+          mapTypeControl: false,
+          mapTypeId: satellite ? "hybrid" : "roadmap",
           fullscreenControl: true,
           clickableIcons: true,
           gestureHandling: "greedy",
@@ -291,6 +321,10 @@ function GoogleMap({
   useEffect(() => {
     if (ready) circle.current.setRadius(animatedKm * 1000);
   }, [ready, animatedKm]);
+
+  useEffect(() => {
+    if (ready) map.current.setMapTypeId(satellite ? "hybrid" : "roadmap");
+  }, [ready, satellite]);
 
   // re-frame the view when the target radius or center changes
   useEffect(() => {
@@ -375,6 +409,7 @@ function LeafletMap({
   activeId,
   onSelect,
   onFail,
+  satellite,
 }: {
   center: { lat: number; lng: number };
   radiusKm: number;
@@ -383,6 +418,7 @@ function LeafletMap({
   activeId: string | null;
   onSelect: (id: string | null) => void;
   onFail: () => void;
+  satellite: boolean;
 }) {
   const divRef = useRef<HTMLDivElement>(null);
   const Lref = useRef<any>(null);
@@ -390,6 +426,8 @@ function LeafletMap({
   const circle = useRef<any>(null);
   const centerPin = useRef<any>(null);
   const markers = useRef<Map<string, any>>(new Map());
+  const streetLayer = useRef<any>(null);
+  const satLayer = useRef<any>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -402,10 +440,23 @@ function LeafletMap({
           [center.lat, center.lng],
           11
         );
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        streetLayer.current = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        }).addTo(m);
+        });
+        // Satellite = Esri World Imagery + a place-name overlay (no API key needed)
+        satLayer.current = L.layerGroup([
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+            maxZoom: 19,
+            maxNativeZoom: 18,
+            attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics",
+          }),
+          L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+            { maxZoom: 19, maxNativeZoom: 18 }
+          ),
+        ]);
+        (satellite ? satLayer.current : streetLayer.current).addTo(m);
         // wheel-zoom only after the user clicks into the map, so the page still scrolls
         m.on("click", () => m.scrollWheelZoom.enable());
         m.on("mouseout", () => m.scrollWheelZoom.disable());
@@ -438,6 +489,14 @@ function LeafletMap({
   useEffect(() => {
     if (ready) circle.current.setRadius(animatedKm * 1000);
   }, [ready, animatedKm]);
+
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    const on = satellite ? satLayer.current : streetLayer.current;
+    const off = satellite ? streetLayer.current : satLayer.current;
+    if (map.current.hasLayer(off)) map.current.removeLayer(off);
+    if (!map.current.hasLayer(on)) on.addTo(map.current);
+  }, [ready, satellite]);
 
   useEffect(() => {
     if (!ready) return;
@@ -547,12 +606,14 @@ function EmbedMap({
   places,
   activeId,
   onSelect,
+  satellite,
 }: {
   center: { lat: number; lng: number };
   radiusKm: number;
   places: MapPlace[];
   activeId: string | null;
   onSelect: (id: string | null) => void;
+  satellite: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 600, h: MAP_HEIGHT });
@@ -574,7 +635,7 @@ function EmbedMap({
   const rPx = (radiusKm * 1000) / metersPerPx(center.lat, zoom);
   const c = worldPx(center.lat, center.lng, zoom);
 
-  const src = `https://maps.google.com/maps?q=${center.lat},${center.lng}&z=${zoom}&hl=en&output=embed`;
+  const src = `https://maps.google.com/maps?q=${center.lat},${center.lng}&z=${zoom}&hl=en${satellite ? "&t=k" : ""}&output=embed`;
 
   return (
     <div ref={boxRef} className="relative h-full w-full overflow-hidden bg-slate-100">

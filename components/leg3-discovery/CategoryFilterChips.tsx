@@ -46,10 +46,10 @@ export function CategoryFilterChips({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-            Category Refinement (9 Themes)
+            What do you like?
           </span>
           <span className="text-[11px] text-slate-500">
-            {isAll ? "· Zero-Click Top 10 Active" : `· ${selectedCategories.length} selected`}
+            {isAll ? "· showing everything" : `· ${selectedCategories.length} selected`}
           </span>
         </div>
 
@@ -77,7 +77,7 @@ export function CategoryFilterChips({
           }`}
         >
           <Sparkles className="h-3.5 w-3.5 text-brand-600" />
-          <span>All Top 10 (Zero-Click)</span>
+          <span>Everything</span>
         </button>
 
         {NATIONAL_DISCOVERY_CATEGORIES.map((cat) => {
