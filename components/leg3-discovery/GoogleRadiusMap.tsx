@@ -160,7 +160,7 @@ export function GoogleRadiusMap({
       </div>
 
       <div className="grid grid-cols-1 border-t border-slate-200 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="relative border-b border-slate-200 lg:border-b-0 lg:border-r" style={{ height: MAP_HEIGHT }}>
+        <div className="relative isolate z-0 overflow-hidden border-b border-slate-200 lg:border-b-0 lg:border-r" style={{ height: MAP_HEIGHT }}>
           {mode === "google" && (
             <GoogleMap
               center={center}
