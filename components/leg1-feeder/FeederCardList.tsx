@@ -169,7 +169,7 @@ export function FeederCardList({
         <div className="flex items-center gap-2 text-xs">
           <span className="text-slate-500">Spare time planned:</span>
           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-700 border border-emerald-200">
-            {requiredBufferMin} mins
+            {requiredBufferMin} min
           </span>
         </div>
       </div>
@@ -192,7 +192,7 @@ export function FeederCardList({
               }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <div
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
                       isSelected
@@ -202,46 +202,38 @@ export function FeederCardList({
                   >
                     <ModeIcon className="h-5 w-5" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-ink">
-                        {opt.name}
-                      </h4>
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-bold leading-snug text-ink">{opt.name}</h4>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                       {opt.badges.map((b) => (
                         <span
                           key={b}
-                          className="rounded-md bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-600 border border-brand-200"
+                          className="whitespace-nowrap rounded-md border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-600"
                         >
                           {b}
                         </span>
                       ))}
-                    </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      <span>{opt.provider}</span> · <span>Wait: ~{opt.pickupWaitMin}m</span>
+                      <span className="whitespace-nowrap">{opt.provider ? `${opt.provider} · ` : ""}wait ~{opt.pickupWaitMin} min</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="text-lg font-black text-ink">
-                    ₹{opt.fareInr}
-                  </div>
-                  <div className="text-[11px] font-semibold text-emerald-700">
-                    ~{opt.durationMin} mins travel
-                  </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-lg font-black text-ink">₹{opt.fareInr}</div>
+                  <div className="whitespace-nowrap text-[11px] font-semibold text-slate-500">~{opt.durationMin} min ride</div>
                 </div>
               </div>
 
               {/* Status and Reason */}
-              <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between text-xs">
-                <p className="text-[11px] text-slate-600 line-clamp-1 pr-2">
+              <div className="mt-3 flex items-start justify-between gap-3 border-t border-slate-200 pt-3 text-xs">
+                <p className="text-[12px] leading-snug text-slate-600">
                   {opt.reason}
                 </p>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="mt-px flex shrink-0 items-center gap-1.5">
                   {opt.status === "FEASIBLE" ? (
                     <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 text-[11px]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Feasible
+                      Fits
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 font-semibold text-brand-600 text-[11px]">

@@ -95,7 +95,7 @@ export function DynamicBufferBar({
           <span className="text-slate-600 flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-emerald-700" />
             Spare time planned:
-            <span className="text-ink font-bold text-sm ml-1">{totalBuffer} mins</span>
+            <span className="text-ink font-bold text-sm ml-1">{totalBuffer} min</span>
           </span>
           {isMountainous && (
             <span className="inline-flex items-center gap-1 text-[11px] text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
