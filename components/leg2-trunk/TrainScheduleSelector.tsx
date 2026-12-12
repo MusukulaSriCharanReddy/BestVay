@@ -2,8 +2,8 @@
 // Lists real trains for the searched route (direct + one-change), ranked door to door.
 "use client";
 
-import React from "react";
-import { Clock, AlertCircle, Repeat, MapPin, Info, ExternalLink } from "lucide-react";
+import React, { useState } from "react";
+import { Clock, AlertCircle, Repeat, MapPin, Info, ExternalLink, ChevronDown } from "lucide-react";
 import { formatDay } from "@/lib/universal/dates";
 import { ResolvedHub } from "@/lib/geocoding";
 import type { TrunkTrain } from "@/lib/universal/types";
@@ -14,6 +14,24 @@ function fmtDuration(min?: number, hours?: number) {
   const m = Math.round(min ?? (hours ?? 0) * 60);
   const h = Math.floor(m / 60);
   return `${h}h ${String(m % 60).padStart(2, "0")}m`;
+}
+
+const INITIAL_TRAINS = 4;
+
+/** "09:36 AM (+1d)" -> big time + small day marker, never wraps */
+function TimeText({ value }: { value: string }) {
+  const m = value.match(/^(.*?)\s*\((\+\d+d)\)\s*$/);
+  return (
+    <p className="whitespace-nowrap text-lg font-black text-ink sm:text-xl">
+      {m ? m[1] : value}
+      {m && <sup className="ml-0.5 text-[11px] font-bold text-orange-600">{m[2]}</sup>}
+    </p>
+  );
+}
+
+function stationDistance(km?: number) {
+  if (km === undefined) return "";
+  return km < 1 ? "at your start" : `${Math.round(km)} km from start`;
 }
 
 interface TrainScheduleSelectorProps {
@@ -40,6 +58,13 @@ export function TrainScheduleSelector({
   dataNote,
   travelDate,
 }: TrainScheduleSelectorProps) {
+  const [showAll, setShowAll] = useState(false);
+  const selectedIdx = trains.findIndex((t) => t.number === selectedTrainNumber);
+  const visible =
+    showAll || trains.length <= INITIAL_TRAINS + 1
+      ? trains
+      : trains.filter((_, i) => i < INITIAL_TRAINS || i === selectedIdx);
+  const hiddenCount = trains.length - visible.length;
   return (
     <div className="bv-card overflow-hidden">
       {/* Header */}
@@ -84,7 +109,7 @@ export function TrainScheduleSelector({
         </div>
       ) : (
         <ul className="divide-y divide-slate-100">
-          {trains.map((train) => {
+          {visible.map((train) => {
             const isSelected = selectedTrainNumber === train.number;
             return (
               <li key={train.number}>
@@ -107,7 +132,7 @@ export function TrainScheduleSelector({
                   {isSelected && <span className="absolute inset-y-0 left-0 w-1 bg-brand-500" />}
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-black text-ink">{train.name}</p>
+                      <p className="text-sm font-black leading-snug text-ink">{train.name}</p>
                       <p className="mt-0.5 text-xs text-slate-500">
                         #{train.number} · {train.type}
                       </p>
@@ -122,16 +147,16 @@ export function TrainScheduleSelector({
                   </div>
 
                   {/* Timing row */}
-                  <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                    <div>
-                      <p className="text-xl font-black text-ink">{train.departureTime}</p>
+                  <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+                    <div className="min-w-0">
+                      <TimeText value={train.departureTime} />
                       <p className="truncate text-xs text-slate-500">
                         {train.originName ?? train.originHubCode} ({train.originHubCode})
                       </p>
                     </div>
                     <div className="text-center">
-                      <p className="text-xs font-bold text-slate-500">{fmtDuration(train.durationMin, train.durationHours)}</p>
-                      <div className="relative my-1 h-px w-24 bg-slate-300">
+                      <p className="whitespace-nowrap text-xs font-bold text-slate-500">{fmtDuration(train.durationMin, train.durationHours)}</p>
+                      <div className="relative mx-auto my-1 h-px w-14 bg-slate-300 sm:w-24">
                         {train.changeAt && (
                           <span className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orange-500" />
                         )}
@@ -140,8 +165,8 @@ export function TrainScheduleSelector({
                         {train.changeAt ? "1 change" : "Direct"}
                       </p>
                     </div>
-                    <div className="text-right">
-                      <p className="text-xl font-black text-ink">{train.arrivalTime}</p>
+                    <div className="min-w-0 text-right">
+                      <TimeText value={train.arrivalTime} />
                       <p className="truncate text-xs text-slate-500">
                         {train.destName ?? train.destHubCode} ({train.destHubCode})
                       </p>
@@ -159,7 +184,7 @@ export function TrainScheduleSelector({
                     {train.boardingDistanceKm !== undefined && (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5" />
-                        Station {Math.round(train.boardingDistanceKm)} km from start · {Math.round(train.alightingDistanceKm ?? 0)} km from destination
+                        Station {stationDistance(train.boardingDistanceKm)} · {Math.round(train.alightingDistanceKm ?? 0)} km from destination
                       </span>
                     )}
                     {train.doorToDoorMin && (
@@ -200,6 +225,18 @@ export function TrainScheduleSelector({
               </li>
             );
           })}
+          {hiddenCount > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="flex w-full items-center justify-center gap-1.5 py-3.5 text-sm font-bold text-brand-600 transition hover:bg-brand-50"
+              >
+                Show {hiddenCount} more train{hiddenCount > 1 ? "s" : ""}
+                <ChevronDown className="h-4 w-4" />
+              </button>
+            </li>
+          )}
         </ul>
       )}
 

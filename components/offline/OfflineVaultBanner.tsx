@@ -42,7 +42,7 @@ export function OfflineVaultBanner({ currentTripData }: OfflineVaultBannerProps)
   };
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs">
       <div className="flex items-center gap-2">
         {isOnline ? (
           <span className="flex items-center gap-1.5 text-emerald-700 font-medium">

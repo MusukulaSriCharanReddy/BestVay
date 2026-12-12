@@ -28,6 +28,15 @@ interface Top10ShowcaseProps {
   onToggleDayPlan: (placeId: string) => void;
 }
 
+/** Drop pronunciation / native-script asides like "(Kannada: [hɐmpe])" from Wikipedia text */
+function cleanDescription(text: string) {
+  return text
+    .replace(/\s*\([^()]*(?:\[|[\u0250-\u02AF\u0900-\u0DFF]|listen|pronounced)[^()]*\)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.;])/g, "$1")
+    .trim();
+}
+
 export function Top10Showcase({
   places,
   status = "ready",
@@ -230,13 +239,13 @@ export function Top10Showcase({
 
                     {/* Highlights & Description */}
                     {place.description && (
-                      <p className="text-xs text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">
-                        {place.description}
+                      <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-slate-600">
+                        {cleanDescription(place.description)}
                       </p>
                     )}
 
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {place.highlights.map((h, i) => (
+                      {place.highlights.filter((h) => h.length <= 32).slice(0, 2).map((h, i) => (
                         <span
                           key={i}
                           className="rounded-md bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600 border border-slate-200"

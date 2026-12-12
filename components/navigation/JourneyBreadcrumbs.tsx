@@ -82,7 +82,7 @@ export function JourneyBreadcrumbs({
   return (
     <nav
       aria-label="Trip legs"
-      className="bv-card flex items-stretch overflow-x-auto"
+      className="bv-card bv-noscroll flex items-stretch overflow-x-auto"
     >
       <button
         type="button"

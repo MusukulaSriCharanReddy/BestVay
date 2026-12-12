@@ -257,7 +257,7 @@ function PlaceField({
               }
             } else if (e.key === "Escape") setOpen(false);
           }}
-          placeholder={kind === "from" ? "Any village, town or address" : "Anywhere in India"}
+          placeholder={kind === "from" ? "Town or station" : "Where to?"}
           className="mt-1 block w-full truncate bg-transparent text-2xl font-black text-ink placeholder:text-slate-300 focus:outline-none sm:text-[28px]"
         />
         <span className="mt-1 flex min-h-[18px] flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
@@ -438,15 +438,15 @@ export function UniversalSearchBar({
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 px-2 pt-4">
-          <span className="text-xs font-bold text-slate-500">Try:</span>
+        <div className="bv-noscroll -mx-2 flex items-center gap-2 overflow-x-auto px-4 pt-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-2">
+          <span className="shrink-0 text-xs font-bold text-slate-500">Try:</span>
           {POPULAR_CORRIDORS.map((c) => (
             <button
               key={c.label}
               type="button"
               onClick={() => applyCorridor(c)}
               title={c.badge}
-              className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold transition ${
                 activePreset === c.label
                   ? "border-brand-500 bg-brand-50 text-brand-700"
                   : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-600"

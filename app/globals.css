@@ -280,3 +280,7 @@
   .bv-scenery-train { display: none; }
   .bv-parallax { transform: none; }
 }
+
+/* horizontal scrollers without a visible bar */
+.bv-noscroll { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.bv-noscroll::-webkit-scrollbar { display: none; }

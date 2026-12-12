@@ -19,13 +19,17 @@ interface LeaveHomeCountdownBannerProps {
   children?: React.ReactNode;
 }
 
-function formatCountdown(totalSec: number) {
+function countdownParts(totalSec: number): [string, string][] {
   const d = Math.floor(totalSec / 86400);
   const h = Math.floor((totalSec % 86400) / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
-  const hms = `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
-  return d > 0 ? `${d}d ${hms}` : hms;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const parts: [string, string][] = [];
+  if (d > 0) parts.push([String(d), d === 1 ? "day" : "days"]);
+  parts.push([pad(h), "hr"], [pad(m), "min"]);
+  if (d === 0) parts.push([pad(s), "sec"]);
+  return parts;
 }
 
 export function LeaveHomeCountdownBanner({
@@ -76,14 +80,28 @@ export function LeaveHomeCountdownBanner({
         {leaveAt ? (
           <>
             <p className="mt-2 text-4xl font-black tracking-tight text-ink">{formatClock(leaveAt)}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
-              <CalendarDays className="size-3.5" />
-              <span className="font-bold text-slate-700">{dayLabel}</span> · from {originName} to {hubName}
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-slate-700">
+              <CalendarDays className="size-3.5 text-slate-400" />
+              {dayLabel}
+            </p>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {originName} → {hubName}
             </p>
             <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
               <p className="text-xs text-slate-500">{isExpired ? "Status" : "Time left"}</p>
-              <p className={`font-mono text-xl font-black tabular-nums ${tone.text}`}>
-                {secondsRemaining == null ? "…" : isExpired ? "Leave now" : formatCountdown(secondsRemaining)}
+              <p className={`mt-0.5 flex items-baseline gap-2 tabular-nums ${tone.text}`}>
+                {secondsRemaining == null ? (
+                  <span className="text-xl font-black">…</span>
+                ) : isExpired ? (
+                  <span className="text-xl font-black">Leave now</span>
+                ) : (
+                  countdownParts(secondsRemaining).map(([n, unit]) => (
+                    <span key={unit} className="whitespace-nowrap">
+                      <span className="text-xl font-black text-ink">{n}</span>
+                      <span className="ml-0.5 text-xs font-bold text-slate-500">{unit}</span>
+                    </span>
+                  ))
+                )}
               </p>
             </div>
           </>
@@ -104,11 +122,11 @@ export function LeaveHomeCountdownBanner({
           <dt className="flex items-center gap-2 text-slate-500">
             <Navigation className="size-4" /> Ride
           </dt>
-          <dd className="truncate font-bold text-ink">{selectedOptionName}</dd>
+          <dd className="min-w-0 truncate text-right font-bold text-ink">{selectedOptionName}</dd>
         </div>
-        <div className="flex items-center justify-between gap-3 px-5 py-3">
-          <dt className="text-slate-500">Train</dt>
-          <dd className="truncate text-right font-bold text-ink">{trainName}</dd>
+        <div className="flex items-start justify-between gap-3 px-5 py-3">
+          <dt className="shrink-0 text-slate-500">Train</dt>
+          <dd className="min-w-0 text-right font-bold leading-snug text-ink [overflow-wrap:anywhere]">{trainName}</dd>
         </div>
         {delayMin > 0 && (
           <div className="flex items-center justify-between gap-3 px-5 py-3">
