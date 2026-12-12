@@ -90,7 +90,7 @@ export function AskBar({ onPlan }: { onPlan: (r: AskResult) => void }) {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Or just describe it — “weekend from Pune to a waterfall within 300 km”"
+          placeholder="Or describe it: “weekend waterfall trip from Pune”"
           aria-label="Describe your trip"
           className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none"
         />
@@ -110,7 +110,7 @@ export function AskBar({ onPlan }: { onPlan: (r: AskResult) => void }) {
       </form>
 
       {!message && !suggestions.length && !busy && (
-        <div className="mt-2 flex flex-wrap gap-1.5 pl-1">
+        <div className="bv-noscroll mt-2 flex gap-1.5 overflow-x-auto pl-1 sm:flex-wrap sm:overflow-visible">
           {EXAMPLES.map((ex) => (
             <button
               key={ex}
@@ -119,7 +119,7 @@ export function AskBar({ onPlan }: { onPlan: (r: AskResult) => void }) {
                 setText(ex);
                 ask(ex);
               }}
-              className="rounded-full px-2.5 py-0.5 text-[11px] text-white/60 ring-1 ring-white/10 transition hover:text-white hover:ring-white/25"
+              className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] text-white/60 ring-1 ring-white/10 transition hover:text-white hover:ring-white/25"
             >
               {ex}
             </button>
