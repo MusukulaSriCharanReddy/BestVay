@@ -483,7 +483,7 @@ export default function Page() {
         </div>
       </div>
 
-      <div id="trip-results" className={`mx-auto max-w-6xl scroll-mt-4 px-4 pt-12 sm:px-6 ${corridor ? "sm:pb-20" : ""}`}>
+      <div id="trip-results" className={`mx-auto max-w-6xl scroll-mt-4 px-4 pt-12 sm:px-6 ${corridor ? "pb-10 sm:pb-32" : ""}`}>
         {!corridor || !sourceRailHub || !destRailHub || !sourceAirHub || !destAirHub ? (
           <Reveal>
             <EmptyState
@@ -545,17 +545,19 @@ export default function Page() {
                       No train found for this trip — compare the flight option, or try a nearby bigger town.
                     </div>
                   )}
-                  {activeTrain && <LiveTelemetryPulse trainNo={activeTrain.number} trainName={activeTrain.name} />}
-                  <OfflineVaultBanner
-                    currentTripData={{
-                      tripDate: new Date().toISOString().split("T")[0],
-                      ticketState: "book",
-                      origin: corridor.origin.name,
-                      destination: corridor.destination.name,
-                      activeTrain,
-                      topRecommendation: { name: feederName, leaveByTime: leaveHomeByTime },
-                    }}
-                  />
+                  <div className="hidden space-y-4 lg:block">
+                    {activeTrain && <LiveTelemetryPulse trainNo={activeTrain.number} trainName={activeTrain.name} />}
+                    <OfflineVaultBanner
+                      currentTripData={{
+                        tripDate: new Date().toISOString().split("T")[0],
+                        ticketState: "book",
+                        origin: corridor.origin.name,
+                        destination: corridor.destination.name,
+                        activeTrain,
+                        topRecommendation: { name: feederName, leaveByTime: leaveHomeByTime },
+                      }}
+                    />
+                  </div>
                 </div>
               </aside>
 
@@ -671,6 +673,19 @@ export default function Page() {
                     />
                   </section>
                 )}
+                <div className="space-y-4 lg:hidden">
+                  {activeTrain && <LiveTelemetryPulse trainNo={activeTrain.number} trainName={activeTrain.name} />}
+                  <OfflineVaultBanner
+                    currentTripData={{
+                      tripDate: new Date().toISOString().split("T")[0],
+                      ticketState: "book",
+                      origin: corridor.origin.name,
+                      destination: corridor.destination.name,
+                      activeTrain,
+                      topRecommendation: { name: feederName, leaveByTime: leaveHomeByTime },
+                    }}
+                  />
+                </div>
               </div>
             </div>
             <ScrollJourney startId="trip-results" stops={JOURNEY_STOPS} />
