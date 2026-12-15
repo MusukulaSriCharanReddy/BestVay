@@ -31,15 +31,15 @@ No sign-up and no API keys needed. Open it and plan.
 
 | Search any place | Trip at a glance |
 |---|---|
-| [![Station search](docs/assets/screen-search.jpg)](docs/assets/screen-search.jpg) | [![Trip brief and leave-by time](docs/assets/screen-overview.jpg)](docs/assets/screen-overview.jpg) |
+| [![Station search](docs/assets/screen-search.png)](docs/assets/screen-search.png) | [![Trip brief and leave-by time](docs/assets/screen-overview.png)](docs/assets/screen-overview.png) |
 | **Getting to the station** | **Trains ranked door to door** |
-| [![Leave time and rides](docs/assets/screen-leave-ride.jpg)](docs/assets/screen-leave-ride.jpg) | [![Train options](docs/assets/screen-trains.jpg)](docs/assets/screen-trains.jpg) |
+| [![Leave time and rides](docs/assets/screen-leave-ride.png)](docs/assets/screen-leave-ride.png) | [![Train options](docs/assets/screen-trains.png)](docs/assets/screen-trains.png) |
 | **Explore with a 5–500 km radius** | **Satellite view** |
-| [![Map](docs/assets/screen-map.jpg)](docs/assets/screen-map.jpg) | [![Satellite](docs/assets/screen-satellite.jpg)](docs/assets/screen-satellite.jpg) |
+| [![Map](docs/assets/screen-map.png)](docs/assets/screen-map.png) | [![Satellite](docs/assets/screen-satellite.png)](docs/assets/screen-satellite.png) |
 | **Plan my day** | **What to carry and where to rent** |
-| [![Day plan](docs/assets/screen-day-plan.jpg)](docs/assets/screen-day-plan.jpg) | [![Rentals](docs/assets/screen-rentals.jpg)](docs/assets/screen-rentals.jpg) |
+| [![Day plan](docs/assets/screen-day-plan.png)](docs/assets/screen-day-plan.png) | [![Rentals](docs/assets/screen-rentals.png)](docs/assets/screen-rentals.png) |
 | **Would flying be faster?** | **Top places, with photos** |
-| [![Flight comparison](docs/assets/screen-flight.jpg)](docs/assets/screen-flight.jpg) | [![Top places](docs/assets/screen-places.jpg)](docs/assets/screen-places.jpg) |
+| [![Flight comparison](docs/assets/screen-flight.png)](docs/assets/screen-flight.png) | [![Top places](docs/assets/screen-places.png)](docs/assets/screen-places.png) |
 
 <sub>Screenshots are from the live site, planning Ramagundam → Hampi on 20 Dec.</sub>
 
