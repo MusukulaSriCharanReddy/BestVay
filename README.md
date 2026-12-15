@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/hero.svg" width="100%" alt="BestVay — a small train gliding past hills">
+</p>
+
 # BestVay — door-to-door train trip planner for India
 
 Type any two places in India: a village, a college, an address. BestVay finds the best station near you, the right train, exactly when to leave home, and the best things to do when you get there. It plans the whole trip, door to door, not just station to station.
@@ -29,19 +33,60 @@ No sign-up and no API keys needed. Open it and plan.
 
 ## Screenshots
 
-| Search any place | Trip at a glance |
-|---|---|
-| [![Station search](docs/assets/screen-search.png)](docs/assets/screen-search.png) | [![Trip brief and leave-by time](docs/assets/screen-overview.png)](docs/assets/screen-overview.png) |
-| **Getting to the station** | **Trains ranked door to door** |
-| [![Leave time and rides](docs/assets/screen-leave-ride.png)](docs/assets/screen-leave-ride.png) | [![Train options](docs/assets/screen-trains.png)](docs/assets/screen-trains.png) |
-| **Explore with a 5–500 km radius** | **Satellite view** |
-| [![Map](docs/assets/screen-map.png)](docs/assets/screen-map.png) | [![Satellite](docs/assets/screen-satellite.png)](docs/assets/screen-satellite.png) |
-| **Plan my day** | **What to carry and where to rent** |
-| [![Day plan](docs/assets/screen-day-plan.png)](docs/assets/screen-day-plan.png) | [![Rentals](docs/assets/screen-rentals.png)](docs/assets/screen-rentals.png) |
-| **Would flying be faster?** | **Top places, with photos** |
-| [![Flight comparison](docs/assets/screen-flight.png)](docs/assets/screen-flight.png) | [![Top places](docs/assets/screen-places.png)](docs/assets/screen-places.png) |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Search any place</b><br><br>
+      <a href="docs/assets/screen-search.png"><img src="docs/assets/screen-search.png" width="100%" alt="Station search"></a>
+    </td>
+    <td width="50%" valign="top">
+      <b>Trip at a glance</b><br><br>
+      <a href="docs/assets/screen-overview.png"><img src="docs/assets/screen-overview.png" width="100%" alt="Trip brief and when to leave"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Getting to the station</b><br><br>
+      <a href="docs/assets/screen-leave-ride.png"><img src="docs/assets/screen-leave-ride.png" width="100%" alt="Leave time and ride options"></a>
+    </td>
+    <td width="50%" valign="top">
+      <b>Trains ranked door to door</b><br><br>
+      <a href="docs/assets/screen-trains.png"><img src="docs/assets/screen-trains.png" width="100%" alt="Train options"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Explore with a 5–500 km radius</b><br><br>
+      <a href="docs/assets/screen-map.png"><img src="docs/assets/screen-map.png" width="100%" alt="Map"></a>
+    </td>
+    <td width="50%" valign="top">
+      <b>Satellite view</b><br><br>
+      <a href="docs/assets/screen-satellite.png"><img src="docs/assets/screen-satellite.png" width="100%" alt="Satellite"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Plan my day</b><br><br>
+      <a href="docs/assets/screen-day-plan.png"><img src="docs/assets/screen-day-plan.png" width="100%" alt="Day plan"></a>
+    </td>
+    <td width="50%" valign="top">
+      <b>What to carry and where to rent</b><br><br>
+      <a href="docs/assets/screen-rentals.png"><img src="docs/assets/screen-rentals.png" width="100%" alt="Rentals"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Would flying be faster?</b><br><br>
+      <a href="docs/assets/screen-flight.png"><img src="docs/assets/screen-flight.png" width="100%" alt="Flight comparison"></a>
+    </td>
+    <td width="50%" valign="top">
+      <b>Top places, with photos</b><br><br>
+      <a href="docs/assets/screen-places.png"><img src="docs/assets/screen-places.png" width="100%" alt="Top places"></a>
+    </td>
+  </tr>
+</table>
 
-<sub>Screenshots are from the live site, planning Ramagundam → Hampi on 20 Dec.</sub>
+<sub>Taken on the live site, planning Ramagundam → Hampi.</sub>
 
 ## How it's different
 
