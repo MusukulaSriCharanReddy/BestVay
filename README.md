@@ -15,11 +15,9 @@ Type any two places in India: a village, a college, an address. BestVay finds th
 
 ## Demo
 
-BestVay in 17 seconds:
+https://github.com/user-attachments/assets/04030ec7-32f0-4a5c-836a-41006d44d00f
 
-https://github.com/user-attachments/assets/3c1a1ad7-f033-4b34-adc5-ebc43b8a0124
-
-**[Download the video (MP4)](docs/assets/bestvay-demo.mp4)** · **[Try it yourself →](https://bestvay-india.vercel.app)**
+**[Download the video (MP4)](docs/assets/bestvay-promo.mp4)** · **[Try it yourself →](https://bestvay-india.vercel.app)**
 
 ## What it does
 
