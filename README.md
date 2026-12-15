@@ -17,11 +17,9 @@ Type any two places in India: a village, a college, an address. BestVay finds th
 
 A 40-second walk through one real trip, from Ramagundam to Hampi:
 
-<p align="center">
-  <img src="docs/assets/bestvay-demo.gif" width="880" alt="BestVay demo: search, trains, map, satellite view and day plan">
-</p>
+https://github.com/user-attachments/assets/dede1739-bd49-4f36-b5e3-059151ce7685
 
-**[▶ Watch in full quality (MP4)](docs/assets/bestvay-demo.mp4)** · **[Try it yourself →](https://bestvay-india.vercel.app)**
+**[Download the video (MP4)](docs/assets/bestvay-demo.mp4)** · **[Try it yourself →](https://bestvay-india.vercel.app)**
 
 ## What it does
 
